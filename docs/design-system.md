@@ -73,9 +73,10 @@ It does three jobs at once, which is why it earns the space: scroll progress on 
 navigation, and the visual signature someone describes when they remember the site. It costs one
 CSS scroll-driven animation.
 
-On the home page the ticks are sections. On a dedicated page there is no multi-section scroll to
-track, so it becomes a site-level axis whose ticks are the pages, keeping the identity coherent
-across the site. Below 64rem the labelled axis has no horizontal room, so it becomes a 2px
+On every page the ticks are the sections of that page — an "on this page" index, pinned below
+the header for the whole scroll. It never lists the pages: the header already does, and a second
+copy beside it was noise. Pages too short to need an index (`/now`, the 404) have no gutter.
+Below 64rem the labelled axis has no horizontal room, so it becomes a 2px
 scroll-progress rail on the inline-start edge — same rust fill, no labels. The sticky header
 carries named navigation at that size.
 

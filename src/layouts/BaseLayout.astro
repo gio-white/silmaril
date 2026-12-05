@@ -221,6 +221,17 @@ const hasAxis = Astro.slots.has('axis');
         }
       }
 
+      /* The grid aligns items to the start, which would leave this wrapper
+       * only as tall as the axis, so the sticky axis inside it would have no
+       * room to travel and scroll away with the page. Stretched, it spans the
+       * whole main column and the axis stays pinned until the shell ends,
+       * just above the footer. */
+      @media (min-width: 64rem) {
+        .shell__axis {
+          align-self: stretch;
+        }
+      }
+
       .shell__main {
         min-inline-size: 0;
       }

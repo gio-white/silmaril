@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.8/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -54,6 +54,15 @@
   // .astro files on every fix pass. Verified idempotent on this repo with
   // 2.5.8. Note the parser still rejects comment-only expressions, so use HTML
   // comments in .astro templates rather than the JSX `{/* */}` form.
+  // Biome 2.6 added Markdown and YAML formatting. The docs are hand-wrapped
+  // prose with aligned tables and the workflows are commented by hand, so a
+  // formatter pass would rewrite every file for no reader's benefit.
+  "markdown": {
+    "formatter": { "enabled": false }
+  },
+  "yaml": {
+    "formatter": { "enabled": false }
+  },
   "html": {
     "experimentalFullSupportEnabled": true
   },

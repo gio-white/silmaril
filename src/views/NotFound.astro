@@ -1,6 +1,4 @@
 ---
-import AxisGutter from '../components/AxisGutter.astro';
-import { axisSiteItems } from '../data/nav';
 import { getProfile } from '../data/profile';
 import { localizePath, toLocale, useTranslations } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -23,8 +21,6 @@ const profile = getProfile(locale);
   description={t.pages.notFound.description}
   indexable={false}
 >
-  <AxisGutter slot="axis" items={axisSiteItems} mode="site" />
-
   <section class="missing" aria-labelledby="missing-heading">
     <p class="label missing__code">404</p>
     <h1 id="missing-heading" class="missing__title">{t.pages.notFound.heading}</h1>

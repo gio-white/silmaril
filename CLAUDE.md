@@ -2,7 +2,7 @@
 
 Giorgio's personal website and portfolio. A static Astro site with near-zero JavaScript, light and
 dark themes, English and Italian, and a lazy-loaded three.js hero, hosted on Cloudflare Workers
-(static assets).
+(static assets). One small Worker (`worker/`) handles `/api/*` — today only the CV request form.
 
 Work is tracked in [`docs/plan-of-action.md`](docs/plan-of-action.md): one phase at a time, one
 branch and one pull request per phase. Giorgio reviews the preview and merges; never merge, and
@@ -24,8 +24,9 @@ Two longer rule sets load automatically from `.claude/rules/`:
 | 3D | `three`, imported directly | No React Three Fiber. |
 | Linter + formatter | Biome | Replaces ESLint, Prettier and Stylelint. |
 | Package manager | pnpm (enforced) | |
-| Runtime | Node `>=22.19.0` | See `.nvmrc`. |
+| Runtime | Node `>=22.23.4` | See `.nvmrc`. |
 | Host | Cloudflare Workers with static assets, free tier | Build `pnpm build`, deploy `npx wrangler deploy`; config in `wrangler.toml`. |
+| API | `worker/index.ts`, runs for `/api/*` only | Zod validation, Turnstile, Rate Limiting binding, KV, Resend. Secrets are Worker secrets. |
 
 ## Commands
 
@@ -40,8 +41,11 @@ pnpm typecheck        # astro check
 pnpm check            # biome + astro check — the gate below
 pnpm check:budgets    # gzip/size budgets; requires dist/
 pnpm check:launch     # fails while PLACEHOLDER or example.com remain (strict at go-live)
-pnpm cv:pdf           # print /cv and /it/cv to public/cv.pdf and cv-it.pdf (needs a build + Chrome)
+pnpm check:live -- <url>  # routes, 404s, headers of a deployed site (--local for `pnpm preview`)
 pnpm check:translations # list content not yet translated to Italian (warning only)
+pnpm check:freshness  # stale /now page, certifications expiring soon (warning only)
+pnpm test:visual      # screenshot tests vs committed baselines (needs a build; CI is the reference)
+pnpm test:visual:update # rewrite changed baselines — run it via the "Update visual baselines" workflow
 pnpm rasterize        # SVG → AVIF/WebP posters and og.png
 ```
 
@@ -82,7 +86,7 @@ change, so that stays true.
 - **External links** use `rel="noopener noreferrer"`.
 - **Least privilege.** Workflows and tokens get only the permissions they need; third-party
   GitHub Actions are pinned to a commit.
-- **Personal data.** No phone number or home address anywhere on the site or in the CV PDF. Work
+- **Personal data.** No phone number or home address anywhere on the site. Work
   case studies are anonymised where contracts or NDAs apply: no client names, ranges instead of
   exact figures, no internal screenshots.
 

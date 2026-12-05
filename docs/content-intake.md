@@ -149,15 +149,27 @@ expires:           # YYYY-MM, or blank if it doesn't
 credential_url:
 ```
 
+**Record `expires` whenever a certification has one.** `pnpm check:freshness` (also run in CI)
+warns 60 days before the end of that month and again once it has passed, so a lapsed
+certification is renewed or knowingly left with its "Expired" label rather than discovered by a
+reader.
+
 **One question that changes the design:** do you want issuer logos? That turns this from a text
 list into an image grid, and whether you have one certification or nine changes it again. Tell me
 the rough count.
 
-## 8. Assets and settings
+## 8. Now
+
+`src/content/now/en/now.md`, and the Italian version with the same name, have an
+`updated: YYYY-MM-DD` date in the front matter. **Update both monthly**, and change the date only
+when the text changes. `pnpm check:freshness` warns when the page is older than 90 days, or when
+the two languages were updated more than 7 days apart.
+
+## 9. Assets and settings
 
 - **Domain name** — needed for absolute URLs in the Open Graph tags. Currently a placeholder in
   `astro.config.mjs`.
-- **CV PDF** — goes in `public/cv.pdf`, linked from the hero and contact section.
+- **CV** — not published. Visitors request it through the contact form and Giorgio replies with the right version by hand.
 - **Headshot** — optional. Say whether you want one.
 - **OG preview text** — what the card says when you paste the link into Slack or LinkedIn.
   Defaults to your name plus the positioning line.

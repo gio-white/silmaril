@@ -31,12 +31,20 @@ are a pull request; the rest are dashboard clicks.
    `hello@<domain>` to the real inbox), then use it in `src/data/profile.ts`.
 4. `pnpm check:launch` must now pass: no `PLACEHOLDER`, no `example.com`. Then make it strict in
    CI by removing `--warn` from the workflow step.
-5. `pnpm build && pnpm cv:pdf`, commit, merge.
+5. CV requests: add the custom domain to the Turnstile widget's hostnames; make sure the real
+   site key is in `src/data/cv-request.ts` and both secrets are set (README, "CV requests").
+6. `pnpm build`, commit, merge.
+7. GitHub → Settings → Secrets and variables → Actions → Variables: change `SITE_URL` to
+   `https://<domain>`, so the uptime and weekly health checks watch the domain rather than the
+   `workers.dev` address. Then Actions → **Site health** → Run workflow to check it once.
 
 ## 3. Verify production
 
+- [ ] `pnpm check:live -- https://<domain>` passes (routes, 404s, headers, cache).
 - [ ] `/release-check` against the live URL: every route in both languages, 404s in both
-      languages (`/nope` and `/it/nope`), CV PDFs download, no console errors.
+      languages (`/nope` and `/it/nope`), no console errors.
+- [ ] CV request form: one request from the production site arrives in the inbox, and replying
+      reaches the requester.
 - [ ] Security headers: [securityheaders.com](https://securityheaders.com) scores A or better;
       the browser console shows no CSP violations with Web Analytics enabled.
 - [ ] Lighthouse ≥ 90 on `/` and `/it/` (CI already enforces this on every PR).

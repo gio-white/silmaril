@@ -7,6 +7,195 @@ Newest first.
 
 ---
 
+## Node floor raised to 22.23.4 for Astro 7.4
+
+The Dependabot Astro update merged into `main` (7.4.14) declares `node >=22.23.4`, but `.nvmrc`
+pinned 22.22.2, so `pnpm install --frozen-lockfile` failed on every CI run, `main` included.
+`.nvmrc` is now 22.23.5 and `engines.node` matches Astro's floor. The `NODE_VERSION` build
+variable in the Cloudflare dashboard must follow (`22.23.5`), or Workers Builds fails the same way.
+
+---
+
+## Visual regression tests on every pull request
+
+Dependabot opens weekly update PRs, and CI already proves they build, lint, link and score well in
+Lighthouse. None of that notices a broken *layout*: an Astro or CSS-pipeline update can pass every
+check and still collapse a grid. Screenshot comparisons close that gap, so a green update PR can be
+merged without opening the preview every week.
+
+**What is covered.** Full-page screenshots of `/`, `/experience/`, `/skills/`, `/projects/`, one
+case study, the Italian home and the English 404, at 1440×900 and a 390×844 touch phone, in light
+and dark: 28 images. Each is compared with a committed baseline; a difference above 0.1% of the
+page (enough to absorb antialiasing, far below a one-pixel shift of any block) fails the new
+**Visual regression** job, which uploads the expected, actual and diff images as an artifact.
+
+**Deterministic by construction.** The tests emulate `prefers-reduced-motion: reduce`, which the
+site already honours, so there are no scroll-driven reveals and the WebGL hero never loads: the
+static poster is what gets compared. They wait for fonts and every image, and mask the footer's
+copyright year, which comes from the build date. Requests to any origin other than the local preview are
+aborted, so a third-party script can never change a screenshot. The certification list also reads the build date
+(to hide expired ones); a certificate expiring will change those pages, which is a real change.
+
+**Baselines come from the runner, never a laptop**, because font rasterisation differs between
+machines. The job runs on a pinned `ubuntu-24.04` image rather than `ubuntu-latest` for the same
+reason. A new manual workflow, **Update visual baselines**, regenerates them on that image and
+uploads them as an artifact to commit; it was chosen over a workflow that commits by itself
+because it needs only `contents: read`, and could not push to Dependabot or fork branches anyway.
+The initial baselines in `tests/visual/__screenshots__/linux/` were produced by CI the same way.
+
+**New dev dependency: `@playwright/test` 1.64.1, pinned exactly.** It is the test runner and the
+screenshot comparison; doing this with the existing `playwright-core` would mean rewriting its
+diffing, retries and reporting. It is the same version as `playwright-core` (used by `cv:pdf`), so
+it adds the runner but no second browser engine. Dependabot now groups the two Playwright packages
+into their own PR: a Playwright update brings a new Chromium that can shift rendering, and on its
+own PR a failing visual check plainly means "regenerate the baselines". Nothing is shipped: the
+build and size budgets are unchanged.
+
+**One Astro 7 quirk.** `astro preview` moves itself to the background when it detects a coding
+agent, which Playwright reads as the server dying. The config sets the variable Astro uses for its
+own background child (`ASTRO_PREVIEW_BACKGROUND`) to keep it in the foreground.
+## Request the CV by email instead of downloading it
+
+Giorgio decided the CV should not be a public file: a PDF is scraped, forwarded and out of date the
+moment it is downloaded, and a request tells him who is interested so he can send the right
+version. So the download is gone and a "Request my CV" form takes its place.
+
+**Removed:** `/cv` and `/it/cv` (and `src/views/Cv.astro`), `public/cv.pdf` and `cv-it.pdf`,
+`scripts/cv-pdf.mjs` with the `cv:pdf` script and its only user, the `playwright-core` dev
+dependency, `cvPath` in the profile, the hero's "Download CV" button, the contact section's PDF row
+and the footer's CV link, plus the i18n keys only they used. `/cv/` is now a 404.
+
+**Added: the form.** In the contact section, both languages: one email field, a button, inline
+errors, an `aria-live` status, a one-line privacy note, 44px targets on touch, tokens only. The
+hero's second button is now "Request CV" and jumps to it. Its script is ~1 kB and inlined; critical
+JS stays at 1.3 kB of 6 kB. Without JavaScript the form is hidden and a mailto link replaces it.
+
+**Added: the first server code — a Worker for `/api/*` only.** `wrangler.toml` gains
+`main = "worker/index.ts"`, an `ASSETS` binding and `run_worker_first = ["/api/*"]`, so every other
+request is still a plain static asset with the same `_headers`, 404 pages and trailing-slash
+redirects (checked with `wrangler dev`). The endpoint validates with Zod, verifies Turnstile with the
+secret, rate-limits per IP (Workers Rate Limiting binding), dedupes per address for 24 h and caps the
+day at 20 emails (Workers KV, storing only a SHA-256 of the address), then emails Giorgio through
+Resend with `Reply-To` set to the visitor. Nothing is ever sent to the visitor's address, so the form
+cannot be used to spam strangers. Without `RESEND_API_KEY` it logs "would send", so local runs and
+previews never email him. The full reasoning is in `docs/decisions.md`; Giorgio's one-time steps
+(Resend account and key, Turnstile widget, two secrets) are in the README.
+
+**CSP change:** `https://challenges.cloudflare.com` is added to `script-src` and as the only
+`frame-src`. Turnstile is a script from that origin that renders its challenge in an iframe from the
+same origin; nothing else is allowed. The script is fetched only when a visitor focuses the form or
+scrolls near it. Inline-script hashing is unchanged (the form's inlined module is hashed like the
+others).
+
+**Dependencies:** none added. Zod (already a dependency) validates in the Worker; Wrangler bundles
+it. Binding types are declared by hand in `worker/env.ts` instead of adding
+`@cloudflare/workers-types`, whose globals clash with the DOM types the site uses.
+## Axis gutter: stays on screen, lands where you click, indexes every page
+
+**What was wrong.** The axis gutter scrolled off the page: `.axis` was sticky, but its wrapper was
+only as tall as the axis (the shell grid aligns items to the start), so sticky had no room to
+move; by 800px of scroll it was 750px above the viewport on every page. Clicking a tick landed
+the section's *top padding* under the header, leaving its heading 140px lower, and the
+highlighted tick switched while the incoming heading was still mid-screen. Short final sections
+could only light by hitting the very bottom of the page, so clicking one could leave its
+neighbour lit. On every page except home the gutter repeated the header's four links.
+
+**What changed and why.**
+
+- `.shell__axis` stretches to the height of the main column, so the sticky axis stays pinned
+  below the header for the whole page and comes to rest above the footer.
+- A new `--header-offset` token is the single definition of "the top": anchors land there
+  (`scroll-padding-top`), the axis sticks there, and the scroll-spy reads from there. It steps up
+  on phones (two-row header) and coarse pointers, where the old fixed 4rem let the header cover
+  `#contact` headings.
+- Sections carry a negative `scroll-margin-top` equal to their top padding, so a jump lands the
+  heading just below the header, consistently.
+- The scroll-spy measures each target where a jump would land it and compares it with a reading
+  line a quarter of the way down the visible area. Over the last screenful the line slides to the
+  bottom edge so short final sections get their turn in order, and a clicked tick (or a followed
+  `#hash`) stays current until the visitor scrolls by hand. The result depends only on scroll
+  position, so it is the same scrolling up or down. Smooth scrolling stays CSS-only, so reduced
+  motion still jumps instantly.
+- The gutter is now an "on this page" index everywhere (projects, case-study headings, roles,
+  stack and certifications, CV sections), built per view in `src/lib/axis.ts`. The site-level
+  mode and `axisSiteItems` are gone, and `/now` and the 404 drop the gutter, being too short to
+  need one. Ticks are 44px tall under coarse pointers (the global rule exempts links in lists).
+- The mobile progress rail never filled in Chromium: the CSS minifier folded
+  `animation-timeline: scroll()` into the `animation` shorthand, which browsers reject, and the JS
+  fallback stood aside because the browser supports timelines. It is now written as longhands.
+
+Verified in Chromium at 1440×900 and 1280×800 on every page in both languages: the gutter holds at
+64px from the top throughout, every tick lands its section below the header and becomes current,
+and a scroll sweep in both directions lights the same tick at every position. No horizontal
+overflow at 360px, the rail fills on phones (CSS) and under reduced motion (JS), and critical-path
+JS stays at 1.3 kB gzip.
+## Freshness warnings for /now and certifications
+
+A `/now` page that says "this month" but was written in the spring, or a certification listed as
+current after it lapsed, reads as careless, and nothing would notice until a reader did.
+`pnpm check:freshness` (`scripts/check-freshness.mjs`, Node built-ins only) now warns when either
+`/now` page is older than 90 days, when English and Italian were updated more than 7 days apart,
+when a certification expires within 60 days, and, separately, when one has already expired. It
+also says how many certifications have no `expires` recorded, since those cannot be checked.
+
+It runs in CI next to the other warn-only steps and in `/release-check`. It always exits 0, because
+it is a to-do list and stale content is never a reason to block a merge; it fails only when a file
+it needs cannot be read. "Today" can be fixed with `--today=YYYY-MM-DD` or `FRESHNESS_TODAY` so the
+warnings can be tested. `docs/content-intake.md` now asks for `expires` on certifications and a
+monthly `/now` update.
+## Scheduled health checks on the live site
+
+Nothing noticed if a deploy broke production, if the site went down, or if an external link died:
+CI checks the build before merge, and nothing looked at the site after it. Two scheduled workflows
+now check production from outside and tell Giorgio through a GitHub issue, which GitHub emails to
+the repository owner.
+
+**What runs:** an hourly uptime check on `/` and `/it/` (retried once, so a single dropped request
+is not an outage), and a weekly full check, also runnable by hand: every page in the live sitemap
+in both languages, both localized 404s, the security headers including the generated CSP hashes,
+the immutable cache header on `/_astro/*`, external links with lychee, and Lighthouse on both home
+pages with the same thresholds as the PR check. The page list comes from the live sitemap so it
+can never drift from the site.
+
+**Why a script:** the checks live in `scripts/health-check.mjs` (Node built-ins, no new
+dependencies), so `pnpm check:live -- <url>` runs the same thing locally. `--local` skips what only
+Cloudflare applies, because `astro preview` serves neither `_headers` nor the Italian 404;
+`npx wrangler dev` serves both and passes the full check.
+
+**Why one issue:** a failure opens a single `site-health` issue, or comments on the open one, and a
+later passing run closes it. Repeated identical hourly failures are reported once instead of every
+hour, and the hourly check never closes an issue holding weekly findings, so a dead link is not
+"resolved" by the next ping. LinkedIn answers bots with 999 or 403 whatever a profile's state, so
+lychee skips it and the script counts those codes as reachable, failing only on 404, 410 or no
+answer.
+
+**Security:** the production URL is the `SITE_URL` repository variable, never in the repo; until it
+is set the workflows pass with a notice. Check jobs only read the repository; only the reporting job
+gets `issues: write`. Actions are the same commit-pinned versions `ci.yml` already uses, and
+`@lhci/cli` is the same pinned `0.15.1`. No new runtime or dev dependency.
+## Dependabot patch and minor updates merge themselves
+
+Giorgio decided the weekly click on green dependency PRs was a formality: CI was already the
+review. Now `.github/workflows/dependabot-automerge.yml` reads each Dependabot PR's update type with
+`dependabot/fetch-metadata` (pinned to the v3.1.0 commit) and, for patch and minor updates, arms
+GitHub's auto-merge (`gh pr merge --auto --squash`). The PR merges only when every required check
+on `main` passes.
+
+**Majors stay manual.** A grouped PR is judged by its largest bump, checked twice (the action's
+highest update type and every entry in its dependency list), so one major in a group of minors
+keeps the whole PR manual. Those PRs get a comment asking for a manual review, and any auto-merge
+an earlier push armed is switched off. Updates of unknown size are treated as majors.
+
+**Safety.** The job runs only for PRs opened by `dependabot[bot]` from this repository, with
+`contents: write` and `pull-requests: write` at job level and nothing else. It fails with a clear
+message while the repository's "Allow auto-merge" setting is off, because auto-merge depends on two
+settings only Giorgio can switch on: that one, and a ruleset on `main` requiring **Check and build**
+and **Lighthouse**. Without required checks, auto-merge would merge before CI finished. Both are
+described in the README's new "Dependency updates" section; the reasoning is in
+`docs/decisions.md`. Validated with actionlint (including shellcheck).
+
+---
+
 ## Deploy as a Cloudflare Worker with static assets
 
 Cloudflare's dashboard now creates new projects as Workers ("Create application") and asks for a
