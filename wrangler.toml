@@ -1,19 +1,57 @@
 # Cloudflare Workers with static assets: the site is the built `dist/` folder,
-# served from Cloudflare's edge with no server code (no `main` entry).
+# served from Cloudflare's edge. A small Worker (worker/index.ts) answers
+# /api/* only — today just the CV request form — and every other request is a
+# plain static asset that never runs Worker code.
 #
 # Workers Builds (Git-connected) runs `pnpm build`, then `npx wrangler deploy`
 # for `main` and `npx wrangler versions upload` for other branches, which
 # gives each branch a preview URL. Custom domains are attached in the
 # dashboard, not here.
+#
+# Secrets are never in this file. Set them in the dashboard (Worker →
+# Settings → Variables and Secrets) or with `npx wrangler secret put`:
+#   RESEND_API_KEY        without it the Worker logs "would send" instead
+#   TURNSTILE_SECRET_KEY  without it every request fails verification
+# Locally, copy .dev.vars.example to .dev.vars.
 
 name = "silmaril"
 compatibility_date = "2026-11-17"
+main = "worker/index.ts"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+# Only these paths run the Worker. Everything else is matched against dist/
+# first, so the static site, public/_headers and the 404 pages behave exactly
+# as they did with no Worker at all.
+run_worker_first = ["/api/*"]
 # Unknown paths get the nearest 404.html up the tree, with a 404 status:
 # dist/it/404.html for anything under /it/, dist/404.html for the rest.
 not_found_handling = "404-page"
 # /experience serves dist/experience/index.html and redirects to the slash
 # form, matching the trailing-slash URLs in the sitemap and canonical tags.
 html_handling = "auto-trailing-slash"
+
+[vars]
+# Where CV requests are delivered. Already public on the site; kept here, not
+# in client code, so moving to another address is a config change.
+CV_REQUEST_TO = "gio.whiteh@gmail.com"
+# Resend's shared sender, which may only deliver to the Resend account's own
+# address. Switch to an address on a verified domain once there is one.
+CV_REQUEST_FROM = "Website CV requests <onboarding@resend.dev>"
+# Emails per UTC day across all visitors; beyond it visitors are told to try
+# again tomorrow. Resend's free tier allows 100 a day.
+CV_REQUEST_DAILY_CAP = "20"
+
+# Per-address dedupe (SHA-256 of the address, 24 h TTL) and the daily counter.
+# No `id`: Wrangler provisions the namespace on the first deploy and reuses it
+# afterwards. See README "CV requests" if the deploy token cannot create it.
+[[kv_namespaces]]
+binding = "CV_REQUESTS"
+
+# Per-IP burst limit, counted at the Cloudflare location serving the request.
+# `namespace_id` is any account-unique integer you choose, not a generated id.
+[[ratelimits]]
+name = "CV_RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 3, period = 60 }

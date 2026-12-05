@@ -1,5 +1,6 @@
 ---
 import Section from '../components/Section.astro';
+import { cvRequestEndpoint, turnstileSiteKey } from '../data/cv-request';
 import { getProfile } from '../data/profile';
 import { toLocale, useTranslations } from '../i18n';
 
@@ -9,8 +10,11 @@ import { toLocale, useTranslations } from '../i18n';
  * each at a different weight, which is what stops the repetition reading as
  * repetition.
  *
- * No contact form. A form needs a backend, gets spam, and is a worse
- * experience than a mail client that already knows who you are.
+ * Still no general contact form: a mail client that already knows who you
+ * are is the better experience. The one form here only asks for the CV, takes
+ * nothing but an address, and emails Giorgio rather than the visitor (see
+ * docs/decisions.md and worker/cv-request.ts). Its behaviour lives in
+ * src/scripts/cv-request.ts.
  */
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale);
@@ -27,8 +31,9 @@ const links = [
     value: profile.linkedin.replace(/^https?:\/\//, ''),
     href: profile.linkedin,
   },
-  { label: t.contact.cv, value: t.contact.downloadPdf, href: profile.cvPath },
 ];
+const cv = t.cvRequest;
+const mailtoCv = `mailto:${profile.email}?subject=${encodeURIComponent(cv.title)}`;
 ---
 
 <Section id="contact" label={t.contact.label} title={t.contact.title}>
@@ -38,6 +43,60 @@ const links = [
         {t.contact.lead(profile.availability, profile.location, profile.timezone)}
       </p>
       <a class="contact__email" href={`mailto:${profile.email}`}>{profile.email}</a>
+
+      <form
+        class="cv-form"
+        id="cv-request"
+        aria-labelledby="cv-request-heading"
+        action={cvRequestEndpoint}
+        method="post"
+        novalidate
+        data-cv-form
+        data-endpoint={cvRequestEndpoint}
+        data-sitekey={turnstileSiteKey}
+        data-locale={locale}
+        data-sending-label={cv.sending}
+        data-messages={JSON.stringify(cv.messages)}
+      >
+        <h3 class="cv-form__title" id="cv-request-heading">{cv.title}</h3>
+        <p class="cv-form__lead">{cv.lead}</p>
+
+        <label class="cv-form__label" for="cv-request-email">{cv.label}</label>
+        <div class="cv-form__row">
+          <input
+            class="cv-form__input"
+            id="cv-request-email"
+            name="email"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck="false"
+            maxlength="254"
+            required
+            aria-describedby="cv-request-error cv-request-privacy"
+          />
+          <button class="cv-form__submit" type="submit">{cv.submit}</button>
+        </div>
+        <p class="cv-form__error" id="cv-request-error" data-cv-error hidden></p>
+
+        <!-- Honeypot: off-screen, out of the tab order and hidden from
+             assistive tech. A human never fills it; a naive bot does. -->
+        <div class="cv-form__trap" aria-hidden="true">
+          <label for="cv-request-website">{cv.honeypot}</label>
+          <input id="cv-request-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="cv-form__widget" data-cv-widget></div>
+        <p class="cv-form__status" role="status" aria-live="polite" data-cv-status></p>
+        <p class="cv-form__privacy" id="cv-request-privacy">{cv.privacy}</p>
+      </form>
+
+      <noscript>
+        <p class="cv-form__noscript">
+          {cv.noscript} <a href={mailtoCv}>{profile.email}</a>
+        </p>
+      </noscript>
     </div>
 
     <dl class="contact__links">
@@ -56,6 +115,12 @@ const links = [
     </dl>
   </div>
 </Section>
+
+<script>
+  import { initCvRequest } from '../scripts/cv-request';
+
+  initCvRequest();
+</script>
 
 <style>
   .contact {
@@ -135,6 +200,158 @@ const links = [
     .contact__value a {
       display: inline-flex;
       align-items: center;
+      min-block-size: 2.75rem;
+    }
+  }
+
+  /* --- Request my CV ---------------------------------------------------- */
+
+  .cv-form {
+    display: grid;
+    gap: var(--space-2xs);
+    margin-block-start: var(--space-xl);
+    padding-block-start: var(--space-m);
+    border-block-start: var(--border-hair) solid var(--color-rule);
+    max-inline-size: 34rem;
+    scroll-margin-block-start: var(--space-2xl);
+  }
+
+  /* Without JavaScript the form cannot get a Turnstile token, so it would
+   * only fail. Hide it; the <noscript> mailto takes its place. */
+  @media (scripting: none) {
+    .cv-form {
+      display: none;
+    }
+  }
+
+  .cv-form__title {
+    font-size: var(--text-md);
+  }
+
+  .cv-form__lead,
+  .cv-form__privacy,
+  .cv-form__noscript {
+    color: var(--color-text-muted);
+    text-wrap: pretty;
+  }
+
+  .cv-form__lead {
+    font-size: var(--text-sm);
+    margin-block-end: var(--space-2xs);
+  }
+
+  .cv-form__label {
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .cv-form__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2xs);
+  }
+
+  .cv-form__input {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+    padding: var(--space-2xs) var(--space-xs);
+    border: var(--border-hair) solid var(--color-rule-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font: inherit;
+    /* At least 16px, or iOS Safari zooms the page when the field is focused. */
+    font-size: var(--text-base);
+    transition: border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .cv-form__input:hover {
+    border-color: var(--color-text);
+  }
+
+  .cv-form__input[aria-invalid="true"] {
+    border-color: var(--color-accent);
+  }
+
+  /* Same register as the hero buttons: square, hairline, mono caps. */
+  .cv-form__submit {
+    flex: 0 0 auto;
+    padding: var(--space-2xs) var(--space-s);
+    border: var(--border-hair) solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-accent);
+    color: var(--color-bg);
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    letter-spacing: var(--tracking-wide);
+    text-transform: uppercase;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out);
+  }
+
+  .cv-form__submit:hover {
+    background-color: var(--color-text);
+    border-color: var(--color-text);
+  }
+
+  .cv-form__submit:disabled {
+    cursor: progress;
+    opacity: 0.7;
+  }
+
+  /* The error is worded, not just coloured, and the field gets aria-invalid. */
+  .cv-form__error {
+    font-size: var(--text-sm);
+    color: var(--color-accent);
+  }
+
+  .cv-form__widget:empty {
+    display: none;
+  }
+
+  /* The live region stays rendered (a hidden one can miss announcements);
+   * empty, it simply has no border and no height. */
+  .cv-form__status:empty {
+    border-inline-start: 0;
+  }
+
+  .cv-form__status {
+    padding-inline-start: var(--space-xs);
+    border-inline-start: 2px solid var(--color-accent);
+    font-size: var(--text-sm);
+  }
+
+  .cv-form__status[data-tone="ok"] {
+    border-inline-start-color: var(--color-positive);
+  }
+
+  .cv-form__privacy,
+  .cv-form__noscript {
+    font-size: var(--text-xs);
+  }
+
+  .cv-form__noscript {
+    margin-block-start: var(--space-xl);
+  }
+
+  /* Off-screen rather than display:none, which some bots skip. */
+  .cv-form__trap {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (pointer: coarse) {
+    .cv-form__input,
+    .cv-form__submit {
       min-block-size: 2.75rem;
     }
   }

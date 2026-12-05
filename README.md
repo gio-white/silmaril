@@ -25,7 +25,6 @@ pnpm dev
 | `pnpm check:budgets` | Gzip/size budgets against `dist/` (also runs at the end of `pnpm build`) |
 | `pnpm check:launch` | Fails while `PLACEHOLDER` or `example.com` remain; must pass before go-live |
 | `pnpm check:translations` | Lists content not yet translated to Italian (warning only) |
-| `pnpm cv:pdf` | Prints `/cv` and `/it/cv` to `public/cv.pdf` and `cv-it.pdf` (needs a build and Chrome) |
 | `pnpm rasterize` | Renders the authored SVGs to the posters, share card, favicon and sample cover |
 
 pnpm is enforced. `npm install` and `yarn` are rejected by a preinstall guard.
@@ -36,8 +35,6 @@ All content lives in `src/content/` as YAML and Markdown, validated by Zod at bu
 folder per language (`en/`, then the Italian draft with the same file name in `it/`). Your name,
 role and contact details are in `src/data/profile.ts`. There is no database and no CMS: edit a
 file, open a pull request, and Cloudflare rebuilds the site after the merge.
-
-After changing content, run `pnpm build && pnpm cv:pdf` so the downloadable CVs match the site.
 
 If you are filling the site in for the first time, [`docs/content-intake.md`](docs/content-intake.md)
 is a template listing everything it needs.
@@ -56,7 +53,9 @@ The phased roadmap is [`docs/plan-of-action.md`](docs/plan-of-action.md).
 ## Deployment
 
 Cloudflare Workers with static assets, free tier: Cloudflare serves the built `dist/` folder from
-its edge, with no server code. Repo-side config is `wrangler.toml` plus `public/_headers`.
+its edge. A small Worker (`worker/`) answers `/api/*` only, for the CV request form; every other
+request is a static file and never runs Worker code. Repo-side config is `wrangler.toml` plus
+`public/_headers`.
 
 ### How a change ships
 
@@ -97,6 +96,59 @@ These cannot be done from the repository.
 - **Dependabot.** `.github/dependabot.yml` opens grouped update PRs every Monday. Under Settings →
   Code security, turn on Dependabot alerts, Dependabot security updates, secret scanning and push
   protection.
+
+### CV requests
+
+There is no downloadable CV. The contact section has a "Request my CV" form: the visitor types
+their email, the Worker emails Giorgio (via [Resend](https://resend.com)) with `Reply-To` set to the
+visitor, and Giorgio replies by hand with the right CV. Nothing is ever sent to the typed address.
+Safeguards: same-origin JSON only, 2 kB body limit, a Zod schema that rejects unknown fields,
+a honeypot, Cloudflare Turnstile, 3 requests a minute per IP, one email per address per 24 hours,
+and 20 emails a day in total. Why it exists is in `docs/decisions.md`; the code is
+`worker/cv-request.ts` and `src/scripts/cv-request.ts`.
+
+**One-time steps (Giorgio):**
+
+1. **Resend.** Sign up at resend.com **with `gio.whiteh@gmail.com`**: until a domain is verified,
+   Resend's shared sender `onboarding@resend.dev` only delivers to the account's own address.
+   API Keys → Create API key, permission *Sending access*.
+2. **Turnstile.** Cloudflare dashboard → Turnstile → Add widget. Hostnames: the Worker's
+   `silmaril.<account>.workers.dev` (and later the custom domain); mode *Managed*. Copy the
+   **site key** into `src/data/cv-request.ts` (it is public; replace the test key and its
+   `PLACEHOLDER` comment) and keep the **secret key** for the next step. Preview URLs are on other
+   hostnames, so add those to the widget too if you want to test the form on a preview.
+3. **Secrets.** Workers & Pages → `silmaril` → Settings → Variables and Secrets → Add, type
+   *Secret*: `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY`. (Or `npx wrangler secret put <NAME>`.)
+   Preview versions share the Worker's secrets, so to keep previews from emailing you, add
+   `RESEND_API_KEY` only once you are ready to go live — without it the Worker logs "would send".
+4. **KV.** Nothing to do normally: the `CV_REQUESTS` namespace has no `id` in `wrangler.toml`, and
+   current Wrangler creates it on the first deploy (`silmaril-cv-requests`) and reuses it after. If
+   the deploy log says it skipped provisioning for lack of permission, create it once in Storage &
+   Databases → KV → Create (or `npx wrangler kv namespace create CV_REQUESTS`), then either bind it
+   in the Worker's Settings → Bindings as `CV_REQUESTS`, or add its `id` to `wrangler.toml`.
+5. The recipient, sender and daily cap are `[vars]` in `wrangler.toml`. With a domain later, change
+   `CV_REQUEST_FROM` to an address on it (verified in Resend), or replace `sendEmail` in
+   `worker/cv-request.ts` with Cloudflare Email Sending.
+
+**Testing it locally:**
+
+```bash
+cp .dev.vars.example .dev.vars        # Turnstile test secret, no Resend key
+pnpm build && npx wrangler dev        # site + Worker on http://localhost:8787
+```
+
+The page uses Cloudflare's test site key, which always passes invisibly. Submitting logs
+`cv-request: would send to …` in the terminal. To check the rejections from a shell:
+
+```bash
+curl -i -X POST http://localhost:8787/api/cv-request \
+  -H 'Origin: http://localhost:8787' -H 'Content-Type: application/json' \
+  -d '{"email":"you@example.org","locale":"en","website":"","turnstileToken":"XXXX.DUMMY.TOKEN.XXXX"}'
+```
+
+After going live, send one request from the production site and check that the email arrives,
+then reply to it to confirm `Reply-To` reaches the requester. Logs: Worker → Observability
+(addresses are masked as `g***@example.org`).
 
 ### Rolling back
 

@@ -7,6 +7,45 @@ Newest first.
 
 ---
 
+## Request the CV by email instead of downloading it
+
+Giorgio decided the CV should not be a public file: a PDF is scraped, forwarded and out of date the
+moment it is downloaded, and a request tells him who is interested so he can send the right
+version. So the download is gone and a "Request my CV" form takes its place.
+
+**Removed:** `/cv` and `/it/cv` (and `src/views/Cv.astro`), `public/cv.pdf` and `cv-it.pdf`,
+`scripts/cv-pdf.mjs` with the `cv:pdf` script and its only user, the `playwright-core` dev
+dependency, `cvPath` in the profile, the hero's "Download CV" button, the contact section's PDF row
+and the footer's CV link, plus the i18n keys only they used. `/cv/` is now a 404.
+
+**Added: the form.** In the contact section, both languages: one email field, a button, inline
+errors, an `aria-live` status, a one-line privacy note, 44px targets on touch, tokens only. The
+hero's second button is now "Request CV" and jumps to it. Its script is ~1 kB and inlined; critical
+JS stays at 1.3 kB of 6 kB. Without JavaScript the form is hidden and a mailto link replaces it.
+
+**Added: the first server code — a Worker for `/api/*` only.** `wrangler.toml` gains
+`main = "worker/index.ts"`, an `ASSETS` binding and `run_worker_first = ["/api/*"]`, so every other
+request is still a plain static asset with the same `_headers`, 404 pages and trailing-slash
+redirects (checked with `wrangler dev`). The endpoint validates with Zod, verifies Turnstile with the
+secret, rate-limits per IP (Workers Rate Limiting binding), dedupes per address for 24 h and caps the
+day at 20 emails (Workers KV, storing only a SHA-256 of the address), then emails Giorgio through
+Resend with `Reply-To` set to the visitor. Nothing is ever sent to the visitor's address, so the form
+cannot be used to spam strangers. Without `RESEND_API_KEY` it logs "would send", so local runs and
+previews never email him. The full reasoning is in `docs/decisions.md`; Giorgio's one-time steps
+(Resend account and key, Turnstile widget, two secrets) are in the README.
+
+**CSP change:** `https://challenges.cloudflare.com` is added to `script-src` and as the only
+`frame-src`. Turnstile is a script from that origin that renders its challenge in an iframe from the
+same origin; nothing else is allowed. The script is fetched only when a visitor focuses the form or
+scrolls near it. Inline-script hashing is unchanged (the form's inlined module is hashed like the
+others).
+
+**Dependencies:** none added. Zod (already a dependency) validates in the Worker; Wrangler bundles
+it. Binding types are declared by hand in `worker/env.ts` instead of adding
+`@cloudflare/workers-types`, whose globals clash with the DOM types the site uses.
+
+---
+
 ## Deploy as a Cloudflare Worker with static assets
 
 Cloudflare's dashboard now creates new projects as Workers ("Create application") and asks for a

@@ -157,7 +157,7 @@ the rough count.
 
 - **Domain name** — needed for absolute URLs in the Open Graph tags. Currently a placeholder in
   `astro.config.mjs`.
-- **CV PDF** — goes in `public/cv.pdf`, linked from the hero and contact section.
+- **CV** — not published. Visitors request it through the contact form and Giorgio replies with the right version by hand.
 - **Headshot** — optional. Say whether you want one.
 - **OG preview text** — what the card says when you paste the link into Slack or LinkedIn.
   Defaults to your name plus the positioning line.

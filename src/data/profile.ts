@@ -30,8 +30,6 @@ export interface Profile {
   email: string;
   github: string;
   linkedin: string;
-  /** Served from public/; printed from /cv by `pnpm cv:pdf`. */
-  cvPath: string;
 }
 
 type SharedFields = 'name' | 'timezone' | 'email' | 'github' | 'linkedin';
@@ -61,7 +59,6 @@ const text: Record<Locale, Omit<Profile, SharedFields>> = {
     ],
     location: 'Rome, Italy',
     availability: 'Open to roles across Europe and relocation',
-    cvPath: '/cv.pdf',
   },
   it: {
     role: 'Data & AI Engineer',
@@ -79,7 +76,6 @@ const text: Record<Locale, Omit<Profile, SharedFields>> = {
     ],
     location: 'Roma, Italia',
     availability: 'Disponibile per ruoli in Europa e al trasferimento',
-    cvPath: '/cv-it.pdf',
   },
 };
 

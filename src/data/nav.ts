@@ -34,10 +34,7 @@ export const contactItem: NavItem = { href: '#contact', key: 'contact' };
  * Secondary pages, linked from the footer. The header stays at four items plus
  * Contact so it still fits on one line on a phone.
  */
-export const secondaryItems: NavItem[] = [
-  { href: '/now', key: 'now' },
-  { href: '/cv', key: 'cv' },
-];
+export const secondaryItems: NavItem[] = [{ href: '/now', key: 'now' }];
 
 export interface AxisEntry {
   /** Section id for scroll mode, or the English href for site mode. */
