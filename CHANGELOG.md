@@ -32,7 +32,8 @@ page (enough to absorb antialiasing, far below a one-pixel shift of any block) f
 **Deterministic by construction.** The tests emulate `prefers-reduced-motion: reduce`, which the
 site already honours, so there are no scroll-driven reveals and the WebGL hero never loads: the
 static poster is what gets compared. They wait for fonts and every image, and mask the footer's
-copyright year, which comes from the build date. The certification list also reads the build date
+copyright year, which comes from the build date. Requests to any origin other than the local preview are
+aborted, so a third-party script can never change a screenshot. The certification list also reads the build date
 (to hide expired ones); a certificate expiring will change those pages, which is a real change.
 
 **Baselines come from the runner, never a laptop**, because font rasterisation differs between
