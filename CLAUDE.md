@@ -43,6 +43,7 @@ pnpm check:launch     # fails while PLACEHOLDER or example.com remain (strict at
 pnpm check:live -- <url>  # routes, 404s, headers of a deployed site (--local for `pnpm preview`)
 pnpm cv:pdf           # print /cv and /it/cv to public/cv.pdf and cv-it.pdf (needs a build + Chrome)
 pnpm check:translations # list content not yet translated to Italian (warning only)
+pnpm check:freshness  # stale /now page, certifications expiring soon (warning only)
 pnpm rasterize        # SVG → AVIF/WebP posters and og.png
 ```
 

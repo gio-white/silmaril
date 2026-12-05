@@ -26,6 +26,7 @@ pnpm dev
 | `pnpm check:launch` | Fails while `PLACEHOLDER` or `example.com` remain; must pass before go-live |
 | `pnpm check:live -- <url>` | Checks a deployed site from outside: every sitemap page in both languages, both 404s, security and cache headers, the LinkedIn link. Add `--local` against `pnpm preview`, which does not apply `_headers` or the Italian 404 |
 | `pnpm check:translations` | Lists content not yet translated to Italian (warning only) |
+| `pnpm check:freshness` | Warns about a `/now` page older than 90 days and certifications expiring within 60 days (warning only) |
 | `pnpm cv:pdf` | Prints `/cv` and `/it/cv` to `public/cv.pdf` and `cv-it.pdf` (needs a build and Chrome) |
 | `pnpm rasterize` | Renders the authored SVGs to the posters, share card, favicon and sample cover |
 
