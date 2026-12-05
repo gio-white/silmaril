@@ -62,7 +62,7 @@ whether a link is shown.
 | `src/three/` | `Scene3D` loader plus one folder per scene. |
 | `src/styles/` | `tokens.css`, `reset.css`, `type.css`, `motion.css`. Component styles are colocated CSS Modules. |
 | `src/scripts/` | The small amount of plain TypeScript shipped to the browser. |
-| `scripts/` | Build-time Node scripts, never shipped. |
+| `scripts/` | Node scripts for the build and for CI (including the live-site health check), never shipped. |
 
 **`.astro` files stay thin.** Biome's `.astro` support is experimental, so real logic belongs in
 `.ts`/`.tsx` where linting is reliable.

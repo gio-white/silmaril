@@ -24,6 +24,7 @@ pnpm dev
 | `pnpm check` | Biome + `astro check` — must pass before any change is done |
 | `pnpm check:budgets` | Gzip/size budgets against `dist/` (also runs at the end of `pnpm build`) |
 | `pnpm check:launch` | Fails while `PLACEHOLDER` or `example.com` remain; must pass before go-live |
+| `pnpm check:live -- <url>` | Checks a deployed site from outside: every sitemap page in both languages, both 404s, security and cache headers, the LinkedIn link. Add `--local` against `pnpm preview`, which does not apply `_headers` or the Italian 404 |
 | `pnpm check:translations` | Lists content not yet translated to Italian (warning only) |
 | `pnpm cv:pdf` | Prints `/cv` and `/it/cv` to `public/cv.pdf` and `cv-it.pdf` (needs a build and Chrome) |
 | `pnpm rasterize` | Renders the authored SVGs to the posters, share card, favicon and sample cover |
@@ -131,6 +132,43 @@ once, by hand:
    merge before CI finishes.
 
 To make an open Dependabot PR pick up the workflow, comment `@dependabot rebase` on it.
+
+### Monitoring
+
+Two scheduled workflows check the **production** site, not the repository, so they notice what CI
+cannot: a bad deploy, an outage, or an external link that died.
+
+| Workflow | When | Checks |
+| --- | --- | --- |
+| **Uptime** (`uptime.yml`) | Every hour, at minute 17 | `/` and `/it/` answer 200 within 15 seconds, retried once so one dropped request is not an outage |
+| **Site health** (`site-health.yml`) | Mondays 06:41 UTC, and on demand (Actions → Site health → Run workflow) | Every page in the live sitemap in both languages returns 200; `/nope` and `/it/nope` return 404 with the English and Italian page; `Content-Security-Policy` with sha256 script hashes, `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options`; `/_astro/*` assets cached as immutable; external links (lychee); Lighthouse on both home pages with the thresholds in `lighthouserc.json` |
+
+LinkedIn answers automated requests with 999 or 403 even when a profile is fine, so the link check
+counts those two codes from linkedin.com as reachable and fails only on a 404, a 410 or no answer.
+
+**Setup, once:** GitHub → Settings → Secrets and variables → Actions → **Variables** tab → New
+repository variable, name `SITE_URL`, value the production address (today
+`https://silmaril.<account>.workers.dev`, the custom domain after go-live). Until it is set, both
+workflows finish green with a notice saying so, and check nothing.
+
+**When something fails,** the run opens one issue labelled `site-health` (the label is created if
+missing), and GitHub emails the repository owner. The issue holds a short list of what failed and a
+link to the run, for example:
+
+> **Weekly site health check failed.** [Run log](#)
+>
+> **Routes, 404s, headers and LinkedIn**
+>
+> 1 of 23 checks failed against https://<production-url>:
+> - **Not-found pages:** /it/nope returns 404 but the page is lang="en", expected "it"
+
+While that issue is open, later failures add a comment instead of a new issue (an outage that keeps
+failing the hourly check with the same findings is reported once, not every hour). When a check
+passes again it comments and closes the issue. The hourly check only closes an issue that holds
+nothing but uptime failures; anything the weekly check found waits for the weekly check to pass,
+which you can trigger by hand after fixing it.
+
+To run the same checks yourself: `pnpm check:live -- https://<production-url>`.
 
 ### Rolling back
 

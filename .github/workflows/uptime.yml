@@ -1,0 +1,91 @@
+# Hourly: is the live site up? Fetches the home page and /it/ and expects a 200
+# within 15 seconds, retrying once so a single dropped request is not an
+# outage. Failures open (or update) the `site-health` issue; see README →
+# Monitoring. The production URL comes from the SITE_URL repository variable.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  config:
+    name: Read SITE_URL
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      url: ${{ steps.url.outputs.url }}
+    steps:
+      - id: url
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "::notice title=SITE_URL is not set::Nothing to check. Add the production URL as a repository variable: Settings → Secrets and variables → Actions → Variables → New repository variable, name SITE_URL, value e.g. https://silmaril.<account>.workers.dev"
+          else
+            echo "url=$SITE_URL" >> "$GITHUB_OUTPUT"
+          fi
+
+  uptime:
+    name: Home pages answer
+    needs: config
+    if: needs.config.outputs.url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      summary: ${{ steps.summary.outputs.summary }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check / and /it/
+        env:
+          SITE_URL: ${{ needs.config.outputs.url }}
+        run: node scripts/health-check.mjs --uptime "$SITE_URL" --summary summary.md
+
+      - id: summary
+        if: always()
+        run: |
+          if [ -f summary.md ]; then
+            cat summary.md >> "$GITHUB_STEP_SUMMARY"
+            { echo 'summary<<SITE_HEALTH_EOF'; cat summary.md; echo 'SITE_HEALTH_EOF'; } >> "$GITHUB_OUTPUT"
+          fi
+
+  report:
+    name: Update the site-health issue
+    needs: [config, uptime]
+    if: always() && needs.config.outputs.url != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - run: node scripts/health-report.mjs
+        env:
+          CHECK: uptime
+          NEEDS: ${{ toJSON(needs) }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

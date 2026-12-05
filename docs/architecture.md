@@ -100,7 +100,8 @@ CLAUDE.md          agent instructions: stack, commands, security, definition of 
 .claude/skills/    vendored design skills (frontend-design, impeccable)
 .claude/commands/  project slash commands
 docs/              this documentation
-scripts/           build-time Node scripts, never shipped
+scripts/           Node scripts for the build and for CI's live-site checks, never shipped
+.github/workflows/ ci.yml gates pull requests; uptime.yml and site-health.yml check production
 public/            static assets served as-is; _headers lives here
 src/
   pages/           routes only, thin; it/ holds the Italian twins
