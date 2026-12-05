@@ -8,7 +8,7 @@
  * in /cv, and writes the PDF. Run it after any content change and commit the
  * PDF with that change.
  *
- * Not part of `pnpm build`: Cloudflare Pages has no browser to print with.
+ * Not part of `pnpm build`: Cloudflare's build image has no browser to print with.
  */
 
 import { existsSync } from 'node:fs';

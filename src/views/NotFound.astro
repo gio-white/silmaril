@@ -7,10 +7,11 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Contact from '../sections/07-Contact.astro';
 
 /**
- * Cloudflare Pages serves the nearest 404.html up the path, with a 404
- * status, for any path that matches no file: dist/it/404.html for anything
- * under /it/, dist/404.html for everything else. It ends with the contact section like every other page, so
- * the header's #contact link still resolves here.
+ * Cloudflare serves the nearest 404.html up the path, with a 404 status, for
+ * any path that matches no file (`not_found_handling = "404-page"` in
+ * wrangler.toml): dist/it/404.html for anything under /it/, dist/404.html
+ * for everything else. It ends with the contact section like every other
+ * page, so the header's #contact link still resolves here.
  */
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale);

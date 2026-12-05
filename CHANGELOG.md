@@ -7,6 +7,26 @@ Newest first.
 
 ---
 
+## Deploy as a Cloudflare Worker with static assets
+
+Cloudflare's dashboard now creates new projects as Workers ("Create application") and asks for a
+deploy command; its Astro guide deploys static sites with `npx wrangler deploy`. The old
+`wrangler.toml` was in Pages format, which that command rejects.
+
+**`wrangler.toml` now describes a Worker with static assets:** `dist/` served from the edge, no
+server code, the nearest `404.html` for unknown paths (so `/it/…` still gets the Italian 404), and
+trailing-slash URLs as the sitemap lists them. `_headers` keeps working unchanged. Verified with
+`wrangler deploy --dry-run` and `wrangler dev`: security headers on every response, both 404s with
+a 404 status, `/experience` redirecting to `/experience/`, and a full browser pass in both
+languages with the real headers and no CSP violations.
+
+**The README's setup steps** now list the Workers fields: build `pnpm build`, deploy
+`npx wrangler deploy`, preview `npx wrangler versions upload`, and the Node and pnpm build
+variables. Rollback and custom-domain steps point at the Worker. Why Workers and not Pages is in
+`docs/decisions.md`.
+
+---
+
 ## Release 1: everything in one merge
 
 Phases 0 to 8, the /cv and /now pages from Phase 10 and the go-live runbook land on `main` together

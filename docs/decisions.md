@@ -255,3 +255,20 @@ paragraphs.
 **Rejected:** a translation library (i18next and similar). Two typed dictionary objects give
 compile-time checks for missing keys with no runtime JavaScript.
 
+---
+
+## Cloudflare Workers static assets rather than Pages
+
+**Decided:** deploy as a Worker with static assets (`wrangler.toml` `[assets]`, no `main`), built by
+Workers Builds from GitHub.
+
+Cloudflare's dashboard now sends new projects through the Workers "Create application" flow, and its
+Astro guide deploys static sites with `wrangler deploy`. Everything the site relied on from Pages
+carries over: `_headers` (the hash-based CSP, cache rules), the nearest-`404.html` behaviour for the
+Italian 404 (`not_found_handling = "404-page"`), preview URLs for branches, rollback, and the free
+tier. Checked locally with `wrangler dev`: headers applied, both 404s, trailing-slash redirects,
+and a full browser pass with no CSP violations.
+
+**Rejected:** staying on Pages through the older dashboard path. It still works, but it is the path
+Cloudflare is moving away from, and the config would have to change later anyway.
+

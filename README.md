@@ -35,7 +35,7 @@ pnpm is enforced. `npm install` and `yarn` are rejected by a preinstall guard.
 All content lives in `src/content/` as YAML and Markdown, validated by Zod at build time, with one
 folder per language (`en/`, then the Italian draft with the same file name in `it/`). Your name,
 role and contact details are in `src/data/profile.ts`. There is no database and no CMS: edit a
-file, open a pull request, and Cloudflare Pages rebuilds after the merge.
+file, open a pull request, and Cloudflare rebuilds the site after the merge.
 
 After changing content, run `pnpm build && pnpm cv:pdf` so the downloadable CVs match the site.
 
@@ -55,7 +55,8 @@ The phased roadmap is [`docs/plan-of-action.md`](docs/plan-of-action.md).
 
 ## Deployment
 
-Cloudflare Pages, free tier. Repo-side config is `wrangler.toml` plus `public/_headers`.
+Cloudflare Workers with static assets, free tier: Cloudflare serves the built `dist/` folder from
+its edge, with no server code. Repo-side config is `wrangler.toml` plus `public/_headers`.
 
 ### How a change ships
 
@@ -63,32 +64,42 @@ Cloudflare Pages, free tier. Repo-side config is `wrangler.toml` plus `public/_h
 2. GitHub Actions (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` with the size
    budgets, an internal link check on `dist/`, and Lighthouse CI (thresholds in
    `lighthouserc.json`).
-3. Cloudflare Pages builds the same branch and posts a preview URL on `*.pages.dev` to the PR.
-   Previews are public.
-4. Giorgio reviews the preview and merges. Pages deploys `main` to production in about a minute.
+3. Cloudflare Workers Builds builds the same branch and uploads it as a preview version with its
+   own URL on `*.workers.dev`. Previews are public.
+4. Giorgio reviews the preview and merges. Workers Builds deploys `main` to production in about a
+   minute.
 
 ### One-time setup (Cloudflare and GitHub dashboards)
 
 These cannot be done from the repository.
 
-- **Cloudflare Pages project.** Workers & Pages → Create → Pages → Connect to Git → this repo.
-  Production branch `main`, framework preset Astro, build command `pnpm build`, output directory
-  `dist`. Under Settings → Variables, set `NODE_VERSION` to the value in `.nvmrc` (without the `v`)
-  and `PNPM_VERSION` to the version in `package.json` `packageManager`. Preview deployments: all
-  non-production branches.
+- **Cloudflare Worker.** Workers & Pages → Create application → Import a repository (Connect to
+  Git) → this repo. Settings:
+
+  | Field | Value |
+  | --- | --- |
+  | Project name | `silmaril` (must match `name` in `wrangler.toml`) |
+  | Build command | `pnpm build` |
+  | Deploy command | `npx wrangler deploy` |
+  | Non-production branch deploy command | `npx wrangler versions upload` |
+  | Root directory | empty |
+  | Build variables | `NODE_VERSION` = the value in `.nvmrc` without the `v`; `PNPM_VERSION` = the version in `package.json` `packageManager` |
+
+  In the Worker's Settings, keep **Preview URLs** on so non-production branches get a link.
 - **Branch protection on `main`.** GitHub → Settings → Rules → Rulesets → New branch ruleset,
   target `main`: require a pull request, require the **Check and build** and **Lighthouse** status
   checks to pass, block force pushes, restrict deletions.
-- **Web Analytics.** In the Pages project → Metrics → Web Analytics, enable it (automatic setup).
-  Cloudflare then injects its cookieless beacon into every page at the edge; the CSP in
-  `public/_headers` already allows `static.cloudflareinsights.com` and `cloudflareinsights.com`, and
-  nothing else is needed in the repo.
+- **Web Analytics.** Once the custom domain is attached, add it under Analytics & Logs → Web
+  Analytics (automatic setup for a domain on Cloudflare). Cloudflare then injects its cookieless
+  beacon at the edge; the CSP in `public/_headers` already allows `static.cloudflareinsights.com`
+  and `cloudflareinsights.com`. If the dashboard offers only the JavaScript snippet, the beacon tag
+  and its public token go in the layout in a pull request.
 - **Dependabot.** `.github/dependabot.yml` opens grouped update PRs every Monday. Under Settings →
   Code security, turn on Dependabot alerts, Dependabot security updates, secret scanning and push
   protection.
 
 ### Rolling back
 
-Cloudflare keeps every deployment. In the Pages project → Deployments, open the last good
-production deployment → ⋯ → **Rollback to this deployment**. The rollback is live in seconds; then
-revert the bad commit on `main` with a pull request so the next deploy does not bring it back.
+Cloudflare keeps every deployed version. In the Worker → Deployments, pick the last good version →
+**Rollback**. The rollback is live in seconds; then revert the bad commit on `main` with a pull
+request so the next deploy does not bring it back.
