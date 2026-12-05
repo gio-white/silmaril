@@ -15,7 +15,7 @@ This plan tracks every suggested change so it can be tackled **one phase at a ti
 
 - **Tooling:** Claude Code only. Cursor is no longer used; all Cursor files are removed or migrated.
 - **Languages:** English first (default, at the root URL), Italian second.
-- **Hosting:** Cloudflare Pages free plan. Target running cost: only the domain (roughly $10–20 a year; check current prices).
+- **Hosting:** Cloudflare free plan, as Workers with static assets (Cloudflare's current path for static sites; the plan originally said Pages). Target running cost: only the domain (roughly $10–20 a year; check current prices).
 - **Social proof:** no testimonials or LinkedIn recommendations for now.
 - **Dynamic features:** none for now (no AI chat, no forms, no counters). The site stays fully static; interactivity is client-side only.
 - **Trust level:** Claude Code decides the straightforward technical items (404, SEO, CI, headers). Giorgio is asked only on real decisions.
@@ -78,10 +78,10 @@ Target flow: Claude Code works on a branch → opens a PR → CI runs → Cloudf
 - [x] **GitHub Actions workflow** `.github/workflows/ci.yml` on every PR and push to `main`: set up Node from `.nvmrc`, pnpm via `packageManager`, `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm build`. Cache the pnpm store.
 - [x] Workflow `permissions: contents: read` (least privilege); pin third-party actions to a version or commit.
 - [x] Optional CI jobs: broken-link check on `dist/`, an accessibility scan, Lighthouse CI with thresholds. (Link check and Lighthouse CI; Lighthouse's accessibility category is the scan, failing below 95.)
-- [ ] **Cloudflare Pages project** (manual, Giorgio; steps in `README.md`) connected to the GitHub repo: production branch `main`, build command `pnpm build`, output `dist`, Node version set to match `.nvmrc`. Every PR gets a preview URL on `*.pages.dev`.
+- [ ] **Cloudflare Worker** (manual, Giorgio; steps in `README.md`; originally planned as a Pages project) connected to the GitHub repo: production branch `main`, build command `pnpm build`, output `dist`, Node version set to match `.nvmrc`. Every PR gets a preview URL on `*.pages.dev`.
 - [ ] **Branch protection on main** (manual, Giorgio; steps in `README.md`): PR required, CI must pass, no force pushes.
 - [x] **Dependabot** (or Renovate): weekly, grouped dependency PRs plus security alerts; CI validates them.
-- [x] **Rollback procedure** documented in `README.md`: roll back from the Cloudflare Pages deployments list.
+- [x] **Rollback procedure** documented in `README.md`: roll back from the Cloudflare deployments list.
 - [x] Apply the **[DECISION]** on preview protection and on who merges. (Public previews; Giorgio merges.)
 
 ## Phase 3 — Security
@@ -217,7 +217,7 @@ The current design is already distinctive (Swiss grid, blueprint-and-oxide palet
 
 Step-by-step runbook: [`go-live.md`](go-live.md).
 
-- [ ] **[DECISION]** Domain bought through Cloudflare Registrar and attached to the Pages project; one canonical host (redirect `www` to the bare domain, or the reverse).
+- [ ] **[DECISION]** Domain bought through Cloudflare Registrar and attached to the Worker; one canonical host (redirect `www` to the bare domain, or the reverse).
 - [ ] Set `site` in `astro.config.mjs` to the real domain; rebuild.
 - [ ] Turn on HSTS (Phase 3.3).
 - [ ] **Pre-launch checklist:** no placeholders left (CI guard green); Phase 0 checklist passes on production; 404 works; both languages; CV downloads; no broken links; security headers verified (e.g. securityheaders.com); Lighthouse at 90+.

@@ -1,7 +1,8 @@
 # Silmaril — personal site
 
 Giorgio's personal website and portfolio. A static Astro site with near-zero JavaScript, light and
-dark themes, English and Italian, and a lazy-loaded three.js hero, hosted on Cloudflare Pages.
+dark themes, English and Italian, and a lazy-loaded three.js hero, hosted on Cloudflare Workers
+(static assets).
 
 Work is tracked in [`docs/plan-of-action.md`](docs/plan-of-action.md): one phase at a time, one
 branch and one pull request per phase. Giorgio reviews the preview and merges; never merge, and
@@ -24,7 +25,7 @@ Two longer rule sets load automatically from `.claude/rules/`:
 | Linter + formatter | Biome | Replaces ESLint, Prettier and Stylelint. |
 | Package manager | pnpm (enforced) | |
 | Runtime | Node `>=22.19.0` | See `.nvmrc`. |
-| Host | Cloudflare Pages, free tier | Build `pnpm build`, output `dist`. |
+| Host | Cloudflare Workers with static assets, free tier | Build `pnpm build`, deploy `npx wrangler deploy`; config in `wrangler.toml`. |
 
 ## Commands
 

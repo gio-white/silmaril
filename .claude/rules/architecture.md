@@ -17,7 +17,7 @@ stands alone, because it is the URL that gets shared. Dedicated pages exist for 
 /skills               tech stack and certifications
 /now                  what Giorgio is focused on (src/content/now/<locale>/now.md)
 /cv                   the CV as a page; `pnpm cv:pdf` prints it to public/cv.pdf (cv-it.pdf for /it/cv)
-404                   not-found page, served by Cloudflare Pages for unknown paths
+404                   not-found page; Cloudflare serves the nearest 404.html for unknown paths
 #contact              anchor, present on every page — never a route
 ```
 

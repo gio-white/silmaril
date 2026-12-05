@@ -1,10 +1,19 @@
-# Cloudflare Pages. The dashboard can override these; this file is the
-# repo-side source of truth for `wrangler pages` and for anyone wiring the
-# project later.
+# Cloudflare Workers with static assets: the site is the built `dist/` folder,
+# served from Cloudflare's edge with no server code (no `main` entry).
 #
-# Custom domain is set in the Cloudflare dashboard once the Pages project
-# exists — it cannot be claimed from the repo.
+# Workers Builds (Git-connected) runs `pnpm build`, then `npx wrangler deploy`
+# for `main` and `npx wrangler versions upload` for other branches, which
+# gives each branch a preview URL. Custom domains are attached in the
+# dashboard, not here.
 
 name = "silmaril"
-compatibility_date = "2026-08-13"
-pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-17"
+
+[assets]
+directory = "./dist"
+# Unknown paths get the nearest 404.html up the tree, with a 404 status:
+# dist/it/404.html for anything under /it/, dist/404.html for the rest.
+not_found_handling = "404-page"
+# /experience serves dist/experience/index.html and redirects to the slash
+# form, matching the trailing-slash URLs in the sitemap and canonical tags.
+html_handling = "auto-trailing-slash"

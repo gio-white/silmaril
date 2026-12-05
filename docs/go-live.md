@@ -15,8 +15,8 @@ are a pull request; the rest are dashboard clicks.
 
 1. Cloudflare dashboard → Domain Registration → Register Domains → buy the domain (at-cost price,
    WHOIS privacy included). Turn on **transfer lock** and **auto-renew**.
-2. Workers & Pages → the Pages project → Custom domains → **Set up a custom domain** → the bare
-   domain (`example.com`). Add `www.example.com` as well.
+2. Workers & Pages → the `silmaril` Worker → Settings → Domains & Routes → **Add** → Custom
+   domain → the bare domain (`example.com`). Add `www.example.com` as well.
 3. Rules → Redirect Rules → **Redirect from WWW to root** template (301, preserve path and query
    string), so there is one canonical host.
 
