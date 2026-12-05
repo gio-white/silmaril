@@ -34,7 +34,16 @@ for (const theme of THEMES) {
   test.describe(`${theme} theme`, () => {
     test.use({ colorScheme: theme });
 
-    test.beforeEach(async ({ page }) => {
+    test.beforeEach(async ({ page, baseURL }) => {
+      // Compare the site, not third parties: anything not served by the local
+      // preview (Cloudflare Turnstile once the CV form scrolls into view, for
+      // example) is aborted, so its timing and markup cannot change a shot.
+      const origin = new URL(baseURL ?? '').origin;
+      await page.route(
+        (url) => url.origin !== origin && url.protocol.startsWith('http'),
+        (route) => route.abort(),
+      );
+
       // The same key the theme toggle writes; the inline head script reads it
       // before first paint.
       await page.addInitScript((choice) => {
