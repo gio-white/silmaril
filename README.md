@@ -5,7 +5,7 @@ near-zero JavaScript, light and dark themes, and a lazy-loaded three.js hero.
 
 ## Quick start
 
-Requires Node `>=22.19.0` (see `.nvmrc`) and pnpm.
+Requires Node `>=22.23.4` (see `.nvmrc`) and pnpm.
 
 ```bash
 pnpm install

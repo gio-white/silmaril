@@ -7,6 +7,15 @@ Newest first.
 
 ---
 
+## Node floor raised to 22.23.4 for Astro 7.4
+
+The Dependabot Astro update merged into `main` (7.4.14) declares `node >=22.23.4`, but `.nvmrc`
+pinned 22.22.2, so `pnpm install --frozen-lockfile` failed on every CI run, `main` included.
+`.nvmrc` is now 22.23.5 and `engines.node` matches Astro's floor. The `NODE_VERSION` build
+variable in the Cloudflare dashboard must follow (`22.23.5`), or Workers Builds fails the same way.
+
+---
+
 ## Visual regression tests on every pull request
 
 Dependabot opens weekly update PRs, and CI already proves they build, lint, link and score well in

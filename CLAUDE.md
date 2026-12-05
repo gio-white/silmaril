@@ -24,7 +24,7 @@ Two longer rule sets load automatically from `.claude/rules/`:
 | 3D | `three`, imported directly | No React Three Fiber. |
 | Linter + formatter | Biome | Replaces ESLint, Prettier and Stylelint. |
 | Package manager | pnpm (enforced) | |
-| Runtime | Node `>=22.19.0` | See `.nvmrc`. |
+| Runtime | Node `>=22.23.4` | See `.nvmrc`. |
 | Host | Cloudflare Workers with static assets, free tier | Build `pnpm build`, deploy `npx wrangler deploy`; config in `wrangler.toml`. |
 
 ## Commands
