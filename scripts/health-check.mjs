@@ -98,13 +98,13 @@ async function get(target, { redirect = 'manual' } = {}) {
   }
 }
 
-const describe = (res) => (res.status === 0 ? res.error : `HTTP ${res.status}`);
+const statusOf = (res) => (res.status === 0 ? res.error : `HTTP ${res.status}`);
 
 /** Retry once after a pause, so a single dropped request is not an outage. */
 async function getWithRetry(target, isOk) {
   const first = await get(target);
   if (isOk(first)) return first;
-  note(`${new URL(target).pathname} gave ${describe(first)}; retrying once`);
+  note(`${new URL(target).pathname} gave ${statusOf(first)}; retrying once`);
   await sleep(RETRY_DELAY_MS);
   return get(target);
 }
@@ -116,7 +116,7 @@ async function checkUptime() {
   for (const path of ['/', '/it/']) {
     const res = await getWithRetry(url(path), (r) => r.status === 200);
     if (res.status === 200) pass(`${path} returns 200`);
-    else fail(`${path} returns ${describe(res)}, expected 200`);
+    else fail(`${path} returns ${statusOf(res)}, expected 200`);
   }
 }
 
@@ -131,7 +131,7 @@ const hreflangs = (xml) =>
 async function readSitemap() {
   const index = await get(url('/sitemap-index.xml'));
   if (index.status !== 200) {
-    fail(`/sitemap-index.xml returns ${describe(index)}, expected 200`);
+    fail(`/sitemap-index.xml returns ${statusOf(index)}, expected 200`);
     return { paths: [], alternates: [], reachable: false };
   }
   const paths = new Set();
@@ -140,7 +140,7 @@ async function readSitemap() {
     const sitemapPath = new URL(sitemapUrl).pathname;
     const sitemap = await get(url(sitemapPath));
     if (sitemap.status !== 200) {
-      fail(`${sitemapPath} returns ${describe(sitemap)}, expected 200`);
+      fail(`${sitemapPath} returns ${statusOf(sitemap)}, expected 200`);
       continue;
     }
     for (const loc of locs(sitemap.body)) {
@@ -183,7 +183,7 @@ async function checkRoutes() {
       pass(`${path}`);
     } else {
       const where = res.headers.get('location');
-      fail(`${path} returns ${describe(res)}${where ? ` → ${where}` : ''}, expected 200`);
+      fail(`${path} returns ${statusOf(res)}${where ? ` → ${where}` : ''}, expected 200`);
     }
   }
   return pages;
@@ -198,7 +198,7 @@ async function checkNotFound() {
     const res = await get(url(path));
     const pageLang = res.body.match(/<html[^>]*\blang="([^"]+)"/)?.[1];
     if (res.status !== 404) {
-      fail(`${path} returns ${describe(res)}, expected 404`);
+      fail(`${path} returns ${statusOf(res)}, expected 404`);
     } else if (pageLang === lang) {
       pass(`${path} returns 404 with the ${lang === 'it' ? 'Italian' : 'English'} page`);
     } else if (local && lang === 'it') {
@@ -240,7 +240,7 @@ async function checkHeaders(homeHtml) {
   }
   const res = await get(url(asset));
   const cache = res.headers.get('cache-control') ?? '';
-  if (res.status !== 200) fail(`${asset} returns ${describe(res)}, expected 200`);
+  if (res.status !== 200) fail(`${asset} returns ${statusOf(res)}, expected 200`);
   else if (/immutable/.test(cache) && /max-age=31536000/.test(cache)) {
     pass(`${asset} Cache-Control: ${cache}`);
   } else fail(`${asset} Cache-Control is "${cache}", expected max-age=31536000, immutable`);
@@ -272,7 +272,7 @@ async function checkLinkedIn(pages) {
     if (res.status === 999 || res.status === 403) {
       pass(`${link} answers ${res.status}: LinkedIn blocks bots, counted as reachable`);
     } else if (res.status >= 200 && res.status < 400) pass(`${link} returns ${res.status}`);
-    else fail(`${link} returns ${describe(res)}`);
+    else fail(`${link} returns ${statusOf(res)}`);
   }
 }
 
