@@ -17,7 +17,7 @@ This plan tracks every suggested change so it can be tackled **one phase at a ti
 - **Languages:** English first (default, at the root URL), Italian second.
 - **Hosting:** Cloudflare free plan, as Workers with static assets (Cloudflare's current path for static sites; the plan originally said Pages). Target running cost: only the domain (roughly $10–20 a year; check current prices).
 - **Social proof:** no testimonials or LinkedIn recommendations for now.
-- **Dynamic features:** none for now (no AI chat, no forms, no counters). The site stays fully static; interactivity is client-side only.
+- **Dynamic features:** one exception so far, the "Request my CV" form (a Worker on `/api/cv-request`; see `docs/decisions.md`). No AI chat, no general contact form, no counters. Every page is still static.
 - **Trust level:** Claude Code decides the straightforward technical items (404, SEO, CI, headers). Giorgio is asked only on real decisions.
 
 ## Open decisions for Giorgio
@@ -236,7 +236,8 @@ Step-by-step runbook: [`go-live.md`](go-live.md).
 ## Backlog — not now
 
 - Social proof (testimonials, LinkedIn recommendations): skipped by decision.
-- Dynamic features: contact form, visit counter, an "ask my CV" AI chat (Cloudflare Pages Functions, plus the AI model's API cost). If ever built, the Phase 3.1 guideline applies in full.
+- Dynamic features: visit counter, an "ask my CV" AI chat (a Worker route, plus the AI model's API cost). A general contact form stays out: email is better. If ever built, the Phase 3.1 guideline applies in full.
+- [x] **CV request form** (pulled forward from the dynamic-features item): the downloadable CV, `/cv` and `pnpm cv:pdf` are gone; visitors type their email, Giorgio gets the request via Resend and replies by hand. Turnstile, honeypot, per-IP rate limit, per-address dedupe and a daily cap. Giorgio's one-time steps are in the README.
 - Git-based CMS (Sveltia or Decap) to edit content from a phone.
 - Tag filter on `/projects` once there are more than about 8 projects.
 - TypeScript 7 upgrade once `astro check` supports it.

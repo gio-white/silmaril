@@ -85,14 +85,3 @@ export function skillsAxis(t: Dictionary): AxisEntry[] {
     { target: 'contact', label: t.nav.contact },
   ];
 }
-
-export function cvAxis(t: Dictionary): AxisEntry[] {
-  return [
-    { target: 'cv-profile', label: t.pages.cv.profile },
-    { target: 'cv-experience', label: t.pages.cv.experience },
-    { target: 'cv-skills', label: t.pages.cv.skills },
-    { target: 'cv-certifications', label: t.pages.cv.certifications },
-    { target: 'cv-education', label: t.pages.cv.education },
-    { target: 'contact', label: t.nav.contact },
-  ];
-}

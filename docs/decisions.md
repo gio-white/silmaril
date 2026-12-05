@@ -295,3 +295,38 @@ would otherwise ride in on the minors, so the group is judged by its largest bum
 **Rejected:** merging every green Dependabot PR, majors included (the checks are not a migration
 review); a third-party auto-merge action (GitHub's own `gh pr merge --auto` does it with no extra
 dependency); keeping everything manual (the weekly click was a formality, not a review).
+
+## Request the CV by email, not download it
+
+**Decided:** no public CV file. The contact section has a form that takes only the visitor's email
+address; a Worker on `/api/cv-request` emails Giorgio through Resend with `Reply-To` set to the
+visitor, and he replies by hand with the version that fits (language, length, what to anonymise).
+
+The plan said "no dynamic features". This one is worth the exception: a CV in a public PDF is
+copied, scraped and outdated the moment it is downloaded, while a request tells Giorgio who is
+interested and lets him send the right version. It is also the smallest possible dynamic
+feature: one field, one endpoint, no account, nothing stored about the visitor.
+
+**Why Resend now:** there is no domain yet, so Cloudflare Email Routing (which needs one) is not
+available, and Resend's free tier can deliver from its shared sender `onboarding@resend.dev` to the
+account owner's own address — which is the only address this form ever sends to. Sender, recipient
+and cap are `[vars]`, and the send is one function, so moving to a domain sender or to Cloudflare's
+own email sending later is a config change plus a few lines.
+
+**Why no email to the requester:** a confirmation to the typed address would turn the form into a
+way to send mail to anyone, with Giorgio's name on it. The page shows a localised "Thanks, I'll send
+it to you soon" instead, and Giorgio's reply is the confirmation.
+
+**Safeguards, in the order the Worker applies them:** POST with `application/json` only; the
+`Origin` must be the site's own; a 2 kB body cap read from the stream; a strict Zod schema (unknown
+fields rejected, `z.email()` with a 254-character limit); a honeypot that answers like a success;
+Workers Rate Limiting at 3 requests a minute per IP; Turnstile verified server-side; one email per
+address per 24 hours (a SHA-256 of the lowercased address in KV with a TTL, so no address is
+stored); and a global cap of 20 emails a day. Without `RESEND_API_KEY` (local, previews) the Worker
+logs instead of sending. Only `/api/*` runs Worker code; the static site is unchanged.
+
+**Rejected:** a general contact form (email is a better experience and already on every page);
+a mailto-only "ask for my CV" link (no friction for Giorgio, but no record and no spam control —
+it remains the no-JavaScript fallback); an email to the requester (see above); Durable Objects for
+exact counting (KV's eventual consistency is fine for a ceiling on one inbox).
+

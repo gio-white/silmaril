@@ -19,7 +19,9 @@ Run the release checklist for the current branch and report each item as pass or
 5. Run `pnpm check:freshness` and list anything it reports: a `/now` page older than 90 days or
    out of step between languages, and certifications expiring within 60 days or already expired.
    Warning only; it never blocks a release.
-6. If content changed, confirm `public/cv.pdf` was regenerated with `pnpm cv:pdf`.
+6. If `worker/` or `wrangler.toml` changed, `npx wrangler deploy --dry-run` accepts the config, and
+   `npx wrangler dev` (with `.dev.vars` from `.dev.vars.example`) still serves the static pages,
+   `_headers` and both 404s, while `/api/cv-request` rejects a GET and a cross-origin POST.
 7. Check that `CHANGELOG.md` has an entry for this branch and that `docs/` matches any structural
    change.
 
