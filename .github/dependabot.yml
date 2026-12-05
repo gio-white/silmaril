@@ -12,6 +12,11 @@ updates:
     groups:
       astro:
         patterns: ["astro", "@astrojs/*"]
+      # A Playwright update ships a new Chromium, which can shift rendering
+      # enough to fail the visual tests. On its own PR, that failure is easy to
+      # read as "regenerate the baselines" rather than a layout regression.
+      playwright:
+        patterns: ["@playwright/test", "playwright-core"]
       dev-dependencies:
         dependency-type: development
       production-dependencies:

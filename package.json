@@ -27,6 +27,8 @@
     "check:budgets": "node scripts/check-budgets.mjs",
     "check:launch": "node scripts/check-launch.mjs",
     "check:translations": "node scripts/check-translations.mjs",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots",
     "cv:pdf": "node scripts/cv-pdf.mjs",
     "rasterize": "node scripts/rasterize.mjs"
   },
@@ -42,6 +44,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
     "@biomejs/biome": "^2.5.8",
+    "@playwright/test": "1.64.1",
     "@types/three": "^0.185.4",
     "playwright-core": "1.64.1",
     "sharp": "^0.35.3",

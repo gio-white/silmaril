@@ -42,6 +42,8 @@ pnpm check:budgets    # gzip/size budgets; requires dist/
 pnpm check:launch     # fails while PLACEHOLDER or example.com remain (strict at go-live)
 pnpm cv:pdf           # print /cv and /it/cv to public/cv.pdf and cv-it.pdf (needs a build + Chrome)
 pnpm check:translations # list content not yet translated to Italian (warning only)
+pnpm test:visual      # screenshot tests vs committed baselines (needs a build; CI is the reference)
+pnpm test:visual:update # rewrite changed baselines — run it via the "Update visual baselines" workflow
 pnpm rasterize        # SVG → AVIF/WebP posters and og.png
 ```
 

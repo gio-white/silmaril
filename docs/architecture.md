@@ -101,6 +101,7 @@ CLAUDE.md          agent instructions: stack, commands, security, definition of 
 .claude/commands/  project slash commands
 docs/              this documentation
 scripts/           build-time Node scripts, never shipped
+tests/visual/      Playwright screenshot tests and their CI-generated baselines, never shipped
 public/            static assets served as-is; _headers lives here
 src/
   pages/           routes only, thin; it/ holds the Italian twins

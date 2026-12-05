@@ -63,6 +63,7 @@ whether a link is shown.
 | `src/styles/` | `tokens.css`, `reset.css`, `type.css`, `motion.css`. Component styles are colocated CSS Modules. |
 | `src/scripts/` | The small amount of plain TypeScript shipped to the browser. |
 | `scripts/` | Build-time Node scripts, never shipped. |
+| `tests/visual/` | Playwright screenshot tests (`playwright.config.ts` at the root). Baselines in `__screenshots__/` come only from the CI runner. A new route that matters visually gets a line in `PAGES`. |
 
 **`.astro` files stay thin.** Biome's `.astro` support is experimental, so real logic belongs in
 `.ts`/`.tsx` where linting is reliable.

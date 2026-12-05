@@ -25,10 +25,49 @@ pnpm dev
 | `pnpm check:budgets` | Gzip/size budgets against `dist/` (also runs at the end of `pnpm build`) |
 | `pnpm check:launch` | Fails while `PLACEHOLDER` or `example.com` remain; must pass before go-live |
 | `pnpm check:translations` | Lists content not yet translated to Italian (warning only) |
+| `pnpm test:visual` | Screenshot tests of key pages against the committed baselines (needs a build) |
+| `pnpm test:visual:update` | Rewrites the baselines that changed; CI runs it for you (see below) |
 | `pnpm cv:pdf` | Prints `/cv` and `/it/cv` to `public/cv.pdf` and `cv-it.pdf` (needs a build and Chrome) |
 | `pnpm rasterize` | Renders the authored SVGs to the posters, share card, favicon and sample cover |
 
 pnpm is enforced. `npm install` and `yarn` are rejected by a preinstall guard.
+
+## Visual tests
+
+`pnpm test:visual` takes full-page screenshots of the home page (English and Italian),
+`/experience`, `/skills`, `/projects`, one case study and the 404, at desktop (1440×900) and phone
+(390×844) size, in light and dark, and compares each with a baseline image in
+`tests/visual/__screenshots__/`. They run on every pull request in CI as the **Visual regression**
+check, so a dependency update that quietly breaks a layout turns the PR red. When a check fails,
+the run's summary has a `visual-diffs` artifact with the expected, actual and diff image of each
+page that changed.
+
+The screenshots are taken with reduced motion, so the static hero poster shows instead of the 3D
+scene and nothing is mid-animation; the footer's copyright year is masked so the new year does not
+fail every page.
+
+**Baselines come from the CI runner, not a laptop**, because fonts render slightly differently on
+every machine. After a change that is *meant* to alter how a page looks:
+
+1. Push the branch and open the PR as usual. The visual check fails, which is expected; look at the
+   `visual-diffs` artifact to confirm the change is the one you meant.
+2. In GitHub, Actions → **Update visual baselines** → Run workflow → choose the PR's branch.
+3. When it finishes, download its `visual-baselines` artifact into place and commit it (the run ID
+   is the number at the end of the run's URL):
+
+   ```bash
+   rm -rf tests/visual/__screenshots__/linux
+   gh run download <run-id> --name visual-baselines --dir tests/visual/__screenshots__
+   git add tests/visual/__screenshots__ && git commit -m "test: update visual baselines"
+   git push
+   ```
+
+   (Or download the zip from the run page and unzip it into `tests/visual/__screenshots__/`.)
+
+To run the tests locally: `pnpm build`, then `pnpm test:visual` (the first time,
+`pnpm exec playwright install chromium`). On Linux the results are close to CI; on macOS every page
+differs slightly and the comparisons go to `__screenshots__/darwin/`, which git ignores. Either
+way, never commit baselines made on your own machine.
 
 ## Editing content
 
@@ -62,8 +101,8 @@ its edge, with no server code. Repo-side config is `wrangler.toml` plus `public/
 
 1. Work happens on a branch, one pull request per change.
 2. GitHub Actions (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` with the size
-   budgets, an internal link check on `dist/`, and Lighthouse CI (thresholds in
-   `lighthouserc.json`).
+   budgets, an internal link check on `dist/`, Lighthouse CI (thresholds in
+   `lighthouserc.json`) and the screenshot comparisons described under [Visual tests](#visual-tests).
 3. Cloudflare Workers Builds builds the same branch and uploads it as a preview version with its
    own URL on `*.workers.dev`. Previews are public.
 4. Giorgio reviews the preview and merges. Workers Builds deploys `main` to production in about a
@@ -87,8 +126,8 @@ These cannot be done from the repository.
 
   In the Worker's Settings, keep **Preview URLs** on so non-production branches get a link.
 - **Branch protection on `main`.** GitHub → Settings → Rules → Rulesets → New branch ruleset,
-  target `main`: require a pull request, require the **Check and build** and **Lighthouse** status
-  checks to pass, block force pushes, restrict deletions.
+  target `main`: require a pull request, require the **Check and build**, **Lighthouse** and
+  **Visual regression** status checks to pass, block force pushes, restrict deletions.
 - **Web Analytics.** Once the custom domain is attached, add it under Analytics & Logs → Web
   Analytics (automatic setup for a domain on Cloudflare). Cloudflare then injects its cookieless
   beacon at the edge; the CSP in `public/_headers` already allows `static.cloudflareinsights.com`

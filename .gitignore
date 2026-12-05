@@ -26,3 +26,10 @@ pnpm-debug.log*
 
 # wrangler dev cache
 .wrangler/
+
+# Playwright output. Baselines are generated on the CI runner (Linux); ones
+# written on another OS would never match it, so they are not committed.
+test-results/
+playwright-report/
+tests/visual/__screenshots__/darwin/
+tests/visual/__screenshots__/win32/
