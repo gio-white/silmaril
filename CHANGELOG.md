@@ -7,6 +7,24 @@ Newest first.
 
 ---
 
+## Release 1: everything in one merge
+
+Phases 0 to 8, the /cv and /now pages from Phase 10 and the go-live runbook land on `main` together
+in one pull request, replacing the eleven stacked phase PRs, so there is one review and one merge.
+The entries below record each phase; this one covers the final pass.
+
+**Final checks on the combined branch:** `pnpm check` and `pnpm build` clean, all budgets within
+limits, and a browser pass over all 14 pages in both languages with the generated CSP header
+applied: no console errors, every internal link and anchor resolves, both 404s return 404, no
+overflow at 360px, theme and language switches behave.
+
+**Small fixes:** an unused variable in the home view, and docs that still described the old
+content paths (`now/en.md`) or omitted the newer commands (`check:launch`, `check:translations`,
+`cv:pdf`) now match the code. Dependency updates are left to Dependabot, which starts once this is
+on `main`, so each one is tested on its own.
+
+---
+
 ## Go-live runbook (Phase 9 preparation)
 
 Launch waits only on the domain now, so `docs/go-live.md` turns Phase 9 into a checklist:

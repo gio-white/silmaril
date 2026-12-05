@@ -1,7 +1,7 @@
-# Personal site
+# Giorgio Bianchini — personal site
 
-A static personal website and CV for a data engineer. Astro, near-zero JavaScript, light and dark
-themes, and a lazy-loaded three.js hero.
+A static personal website and CV for a Data & AI engineer, in English and Italian. Astro,
+near-zero JavaScript, light and dark themes, and a lazy-loaded three.js hero.
 
 ## Quick start
 
@@ -17,19 +17,27 @@ pnpm dev
 | Command | Does |
 | --- | --- |
 | `pnpm dev` | Dev server |
-| `pnpm build` | Production build to `dist/` |
+| `pnpm build` | Production build to `dist/`, then the Italian 404 move, CSP hashes and size budgets |
 | `pnpm preview` | Serve the built output |
 | `pnpm lint` | Biome, no writes |
 | `pnpm format` | Biome with `--write` |
 | `pnpm check` | Biome + `astro check` — must pass before any change is done |
 | `pnpm check:budgets` | Gzip/size budgets against `dist/` (also runs at the end of `pnpm build`) |
+| `pnpm check:launch` | Fails while `PLACEHOLDER` or `example.com` remain; must pass before go-live |
+| `pnpm check:translations` | Lists content not yet translated to Italian (warning only) |
+| `pnpm cv:pdf` | Prints `/cv` and `/it/cv` to `public/cv.pdf` and `cv-it.pdf` (needs a build and Chrome) |
+| `pnpm rasterize` | Renders the authored SVGs to the posters, share card, favicon and sample cover |
 
 pnpm is enforced. `npm install` and `yarn` are rejected by a preinstall guard.
 
 ## Editing content
 
-All content lives in `src/content/` as YAML and Markdown, validated by Zod at build time. There is
-no database and no CMS — edit a file, push, and Cloudflare Pages rebuilds in about thirty seconds.
+All content lives in `src/content/` as YAML and Markdown, validated by Zod at build time, with one
+folder per language (`en/`, then the Italian draft with the same file name in `it/`). Your name,
+role and contact details are in `src/data/profile.ts`. There is no database and no CMS: edit a
+file, open a pull request, and Cloudflare Pages rebuilds after the merge.
+
+After changing content, run `pnpm build && pnpm cv:pdf` so the downloadable CVs match the site.
 
 If you are filling the site in for the first time, [`docs/content-intake.md`](docs/content-intake.md)
 is a template listing everything it needs.
