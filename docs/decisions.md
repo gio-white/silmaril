@@ -272,3 +272,26 @@ and a full browser pass with no CSP violations.
 **Rejected:** staying on Pages through the older dashboard path. It still works, but it is the path
 Cloudflare is moving away from, and the config would have to change later anyway.
 
+---
+
+## Small Dependabot updates merge themselves; majors stay manual
+
+**Decided (Giorgio):** patch and minor Dependabot updates merge automatically once every required
+check passes. Major updates are always merged by hand. A grouped PR counts as major if any
+dependency in it is a major bump.
+
+Clicking merge every Monday on a green patch bump added nothing: the review was CI, and CI already
+gates the merge. Auto-merge keeps that gate, because GitHub's auto-merge waits for the required
+status checks (`Check and build`, `Lighthouse`) set in the ruleset on `main`. The workflow refuses
+to run while "Allow auto-merge" is off, and it only arms PRs opened by Dependabot from this
+repository, with write permissions scoped to that one job.
+
+Majors stay manual because they are where breaking changes live by definition, and the checks do
+not cover everything a major can change: a new Astro major can alter routing, output or defaults in
+ways a build passes but the page shows differently. Reading the migration guide and looking at the
+preview is the review those need. Grouping is the trap: a group of five minor bumps with one major
+would otherwise ride in on the minors, so the group is judged by its largest bump.
+
+**Rejected:** merging every green Dependabot PR, majors included (the checks are not a migration
+review); a third-party auto-merge action (GitHub's own `gh pr merge --auto` does it with no extra
+dependency); keeping everything manual (the weekly click was a formality, not a review).

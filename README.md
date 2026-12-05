@@ -88,7 +88,9 @@ These cannot be done from the repository.
   In the Worker's Settings, keep **Preview URLs** on so non-production branches get a link.
 - **Branch protection on `main`.** GitHub → Settings → Rules → Rulesets → New branch ruleset,
   target `main`: require a pull request, require the **Check and build** and **Lighthouse** status
-  checks to pass, block force pushes, restrict deletions.
+  checks to pass, block force pushes, restrict deletions, and add **Repository admin** to the
+  bypass list. Dependabot auto-merge relies on this ruleset; see
+  [Dependency updates](#dependency-updates).
 - **Web Analytics.** Once the custom domain is attached, add it under Analytics & Logs → Web
   Analytics (automatic setup for a domain on Cloudflare). Cloudflare then injects its cookieless
   beacon at the edge; the CSP in `public/_headers` already allows `static.cloudflareinsights.com`
@@ -96,7 +98,39 @@ These cannot be done from the repository.
   and its public token go in the layout in a pull request.
 - **Dependabot.** `.github/dependabot.yml` opens grouped update PRs every Monday. Under Settings →
   Code security, turn on Dependabot alerts, Dependabot security updates, secret scanning and push
-  protection.
+  protection. Small updates merge themselves; see [Dependency updates](#dependency-updates).
+
+### Dependency updates
+
+The site is built from open-source packages (Astro, three.js, the fonts) and GitHub Actions, and
+those get new versions all the time. **Dependabot** is GitHub's bot that watches for them: every
+Monday it opens a pull request per group of updates, and CI checks each one like any other change.
+
+**What merges by itself.** Patch and minor updates (for example 7.2.1 → 7.2.4 or 7.2 → 7.4), which
+by convention fix bugs or add features without breaking anything. The workflow
+`.github/workflows/dependabot-automerge.yml` switches on GitHub's auto-merge for these PRs, so each
+one is squash-merged the moment **all** required checks pass. If a check fails, nothing merges and
+the PR waits for you.
+
+**What stays manual.** Major updates (for example 7.x → 8.0), which are allowed to break things. A
+grouped PR counts as major if *any* package in it is a major bump. These get a comment saying they
+need a manual review: read the changelogs, check the preview, merge by hand. Updates whose size
+Dependabot cannot tell are treated the same way.
+
+**Two settings make it work.** GitHub does not let a workflow change them, so they are switched on
+once, by hand:
+
+1. **Allow auto-merge.** GitHub → Settings → General → Pull Requests → tick **Allow auto-merge**.
+   Until it is on, the workflow fails with a message saying so.
+2. **A ruleset on `main` that requires the CI checks.** GitHub → Settings → Rules → Rulesets → New
+   ruleset → New branch ruleset. Name it, set Enforcement status to **Active**, add the target
+   branch `main` (Add target → Include by pattern → `main`), tick **Require a pull request before
+   merging** and **Require status checks to pass**, then Add checks → **Check and build** and
+   **Lighthouse** (and the visual-regression check once it exists). Under Bypass list → Add bypass,
+   add **Repository admin**. Without required checks, auto-merge has nothing to wait for and would
+   merge before CI finishes.
+
+To make an open Dependabot PR pick up the workflow, comment `@dependabot rebase` on it.
 
 ### Rolling back
 

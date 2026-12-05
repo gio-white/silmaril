@@ -7,6 +7,29 @@ Newest first.
 
 ---
 
+## Dependabot patch and minor updates merge themselves
+
+Giorgio decided the weekly click on green dependency PRs was a formality: CI was already the
+review. Now `.github/workflows/dependabot-automerge.yml` reads each Dependabot PR's update type with
+`dependabot/fetch-metadata` (pinned to the v3.1.0 commit) and, for patch and minor updates, arms
+GitHub's auto-merge (`gh pr merge --auto --squash`). The PR merges only when every required check
+on `main` passes.
+
+**Majors stay manual.** A grouped PR is judged by its largest bump, checked twice (the action's
+highest update type and every entry in its dependency list), so one major in a group of minors
+keeps the whole PR manual. Those PRs get a comment asking for a manual review, and any auto-merge
+an earlier push armed is switched off. Updates of unknown size are treated as majors.
+
+**Safety.** The job runs only for PRs opened by `dependabot[bot]` from this repository, with
+`contents: write` and `pull-requests: write` at job level and nothing else. It fails with a clear
+message while the repository's "Allow auto-merge" setting is off, because auto-merge depends on two
+settings only Giorgio can switch on: that one, and a ruleset on `main` requiring **Check and build**
+and **Lighthouse**. Without required checks, auto-merge would merge before CI finished. Both are
+described in the README's new "Dependency updates" section; the reasoning is in
+`docs/decisions.md`. Validated with actionlint (including shellcheck).
+
+---
+
 ## Deploy as a Cloudflare Worker with static assets
 
 Cloudflare's dashboard now creates new projects as Workers ("Create application") and asks for a
