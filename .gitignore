@@ -22,7 +22,4 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
-
-# python bytecode from bundled skill scripts
-__pycache__/
-*.pyc
+.lighthouseci/

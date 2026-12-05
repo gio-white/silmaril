@@ -4,7 +4,8 @@ Everything the site needs from you. Nothing here blocks development — the site
 placeholder data and the real text swaps in section by section.
 
 **Fill this in however is easiest.** Reply with it in a message, or edit the matching files in
-`src/content/` directly. The field names below match the schemas.
+`src/content/<collection>/en/` directly (Italian goes in the matching `it/` folder). The field names
+below match the schemas.
 
 ## One thing worth knowing first
 
@@ -23,7 +24,7 @@ length of the bullets materially shape the timeline design.
 
 ```yaml
 name:
-role:              # e.g. "Data Engineer"
+role:              # e.g. "Data & AI Engineer"
 positioning:       # ONE sentence, containing a real number.
                    # e.g. "I build streaming pipelines moving 2 TB/day for fintech reporting."
 location:
@@ -43,7 +44,7 @@ Plus three or four headline metrics for the strip beneath it:
 
 ```yaml
 metrics:
-  - label: Years in data engineering
+  - label: Years in the field
     value:
   - label: Largest daily volume
     value:
@@ -68,7 +69,7 @@ highlights:
   - # 2-3 bullets. EACH ONE SHOULD CONTAIN A NUMBER —
     # volume, latency, cost, uptime, or people.
     # Bullets without numbers are the single biggest thing
-    # that makes a data engineer CV forgettable.
+    # that makes a CV forgettable.
 ```
 
 ## 4. Education
@@ -99,6 +100,15 @@ links:
   demo:
   writeup:
 featured:          # true for the ones that should appear on the home page
+period:            # optional, as it should read: "2026" or "2024 – 2025"
+role:              # optional: "Solo", "Team of 4"
+status:            # optional: live | archived | internal
+tags: []           # optional topics, e.g. [Governance, Cost]
+confidential:      # true for NDA work: links hidden, "details anonymised" note shown
+kind:              # work | side (side projects can later get their own /lab page)
+cover:             # optional image in src/assets/projects/, with alt text
+  src:
+  alt:
 ```
 
 If a project deserves a full case study, also send the long-form text and any diagrams or

@@ -207,3 +207,51 @@ are fixed now because renaming routes later costs redirects.
 The share card is a **PNG**, not SVG. Slack, LinkedIn and WhatsApp routinely ignore SVG unfurls,
 so `public/og.png` (1200×630) is a raster of the same axis-and-type composition. `twitter:image`
 points at the same file.
+
+**Update (Phase 8):** the deferred items are done now that the site is about to launch in two
+languages: `sitemap-index.xml` (both languages, with `hreflang` alternates, 404s excluded) via
+`@astrojs/sitemap`, a generated `robots.txt` that points at it, and a schema.org `Person` block on
+both home pages. Cloudflare Web Analytics is cookieless and injected at the edge, so it needs no
+consent banner and no code in the repo, only two CSP origins.
+
+---
+
+## Script CSP by hash, computed after the build
+
+**Decided:** `script-src` allows `'self'` plus the SHA-256 hash of each inline script, written into
+`dist/_headers` by `scripts/csp-hashes.mjs` after `astro build`. `'unsafe-inline'` is gone from
+`script-src`.
+
+The inline scripts are the no-flash theme script and three small modules Astro inlines because
+they are under its size threshold. They are the same on every page, so one header covers the site.
+Hashing the built output rather than the source means the allow-list cannot drift: change a script
+and the next build allows only the new hash.
+
+**Rejected:** Astro's built-in `security.csp`. It emits a `<meta>` policy per page, but the
+`_headers` policy still applies on top, and the two are intersected: the header would have to allow
+the scripts anyway, so the meta tag adds nothing. A meta policy also cannot carry `frame-ancestors`.
+
+**Not yet:** `style-src` keeps `'unsafe-inline'`. Astro inlines small stylesheets, and an injected
+stylesheet is a much weaker attack than an injected script. Revisit if the site ever renders
+third-party content.
+
+---
+
+## Two languages: locale folders, shared views, English fallback
+
+**Decided:** Astro i18n routing with English at the root and Italian under `/it/`. Content is split
+into `en/` and `it/` folders per collection, matched by file name; pages are shared views rendered
+by thin route files in each language.
+
+Folders rather than a `locale` field because a translation is then a file next to its original,
+and "what is untranslated" is a directory listing (`pnpm check:translations`). Shared views rather
+than a dynamic `[locale]` segment because English must stay prefix-free, and two thin route files
+per page are easier to read than one `getStaticPaths` that special-cases the default.
+
+An untranslated entry falls back to English, marked with `lang="en"` and a one-line note, instead
+of disappearing: a half-translated Italian CV with gaps would be worse than one with a few English
+paragraphs.
+
+**Rejected:** a translation library (i18next and similar). Two typed dictionary objects give
+compile-time checks for missing keys with no runtime JavaScript.
+

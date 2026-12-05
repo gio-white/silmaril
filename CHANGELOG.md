@@ -7,6 +7,269 @@ Newest first.
 
 ---
 
+## Release 1: everything in one merge
+
+Phases 0 to 8, the /cv and /now pages from Phase 10 and the go-live runbook land on `main` together
+in one pull request, replacing the eleven stacked phase PRs, so there is one review and one merge.
+The entries below record each phase; this one covers the final pass.
+
+**Final checks on the combined branch:** `pnpm check` and `pnpm build` clean, all budgets within
+limits, and a browser pass over all 14 pages in both languages with the generated CSP header
+applied: no console errors, every internal link and anchor resolves, both 404s return 404, no
+overflow at 360px, theme and language switches behave.
+
+**Small fixes:** an unused variable in the home view, and docs that still described the old
+content paths (`now/en.md`) or omitted the newer commands (`check:launch`, `check:translations`,
+`cv:pdf`) now match the code. Dependency updates are left to Dependabot, which starts once this is
+on `main`, so each one is tested on its own.
+
+---
+
+## Go-live runbook (Phase 9 preparation)
+
+Launch waits only on the domain now, so `docs/go-live.md` turns Phase 9 into a checklist:
+buying and attaching the domain, the one-line `site` change that fixes every absolute URL, HSTS
+starting at one day, making the placeholder guard strict, production checks, and Search Console.
+
+---
+
+## Phase 7: design review on the real content
+
+`docs/design-review.md` records an Impeccable-style audit and critique of the home page, a case
+study, `/experience` and the phone layout, in both languages and both themes. The audit scores
+17 / 20, the critique 25 / 32. It was a single-context run without Impeccable's detector, which
+could not run in the cloud session; rerunning both commands locally will add its findings.
+
+**Fixed: touch targets.** The design system sets a 44px floor on touch screens, but footer
+links, contact rows, the case-study back and repository links and the `/cv` contacts were 14–15px
+tall. Under `(pointer: coarse)` they now reach 44px without changing how they look with a mouse.
+
+**Not fixed, waiting for a decision:** condensing the home page's project cards (on a phone the
+page is 7,464px long), the two-row sticky header on phones, dark-mode handling for project covers,
+and whether the mono label above each heading should stay. The review lays out the options.
+
+---
+
+## Phase 8: sitemap, robots.txt, structured data and analytics
+
+The site was built for link sharing first, so search-engine plumbing was deferred. With two
+languages and a launch coming, it is in now.
+
+**`sitemap-index.xml`** lists every page in both languages, each with its translation as an
+`hreflang` alternate; the 404 pages are left out. It comes from `@astrojs/sitemap` (new
+dependency, the official integration). **`robots.txt`** is generated, so its sitemap URL follows
+the real domain once `site` changes.
+
+**A schema.org `Person`** on both home pages ties the site to the LinkedIn and GitHub profiles:
+name, role, employer, city, languages, the main skills and the certifications. It is a JSON data
+block, which browsers do not execute, so it needs no CSP hash.
+
+**Titles and descriptions are unique** on every page within each language (checked on the build).
+
+**Cloudflare Web Analytics** is cookieless and needs no consent banner. Cloudflare injects its
+beacon at the edge once it is switched on in the Pages dashboard, so the only repo change is the
+CSP: `static.cloudflareinsights.com` for the script and `cloudflareinsights.com` for the beacon.
+
+---
+
+## Phase 6: English and Italian
+
+The site now exists in both languages, before launch, because the URL shapes are fixed by this and
+changing them later would cost redirects.
+
+**English stays at the root; Italian lives under `/it/`.** Every page has an Italian twin, and the
+header has an EN / IT switch that keeps you on the same page. `<html lang>`, `hreflang` alternates
+with an `x-default`, and `og:locale` tell search engines and link previews which is which.
+
+**Interface strings are typed dictionaries** (`src/i18n/en.ts`, `it.ts`): a key missing in Italian
+is a type error, not a blank on the live site. Dates come from `Intl.DateTimeFormat` in the page's
+language.
+
+**Content is split into `en/` and `it/` folders** per collection, and the profile has prose per
+language. Everything is drafted in Italian now, for Giorgio to review. Anything left untranslated
+later shows in English with a short note rather than vanishing, and `pnpm check:translations`
+lists it as a CI warning. Certifications stay English-only: their names are official titles.
+
+**Pages became shared views** in `src/views/`, with a thin route file per language, so a page's
+markup exists once.
+
+**Two build details.** Astro writes the Italian 404 to `it/404/index.html`, but Cloudflare Pages
+looks for the nearest `404.html`, so the build moves it. The 404 pages are now `noindex`, without
+canonical or alternate links. And on a 360px phone the longer Italian labels wrapped the nav, so
+below 24rem the nav drops its letter-spacing.
+
+**The CV prints in both languages:** `pnpm cv:pdf` writes `cv.pdf` and `cv-it.pdf`, and each
+language's "Download CV" links to its own.
+
+---
+
+## /cv and /now (Phase 10, brought forward)
+
+**The CV is now a page, and the PDF is printed from it.** `/cv` is built from the same collections
+as the rest of the site, so the CV and the site cannot disagree. Its print stylesheet hides the
+site chrome, scales the type down from the root (every size is in rem), and lays it out on two A4
+pages. `pnpm cv:pdf` serves the build locally and prints that page to `public/cv.pdf` with a local
+Chrome. It is a manual step rather than part of `pnpm build` because Cloudflare's build image has
+no browser; the architecture rule and `/release-check` both say to run it after content changes.
+`playwright-core` is a new dev dependency for this, pinned and without a bundled browser.
+
+**`/now`** says what Giorgio is focused on, from one Markdown file whose `updated` date is shown on
+the page.
+
+**Both live in the footer**, not the header: four items plus Contact is what fits on one line on a
+phone.
+
+---
+
+## Phase 5: richer project entries
+
+Project cards could only say what a project was, not when, by whom, or whether it still exists.
+The schema now carries that, so real projects can land without another model change.
+
+**New optional fields:** `period`, `role` and `status` render as a mono line above the title;
+`tags` (topics, as opposed to the `stack` tools) appear on the case study; `cover` adds an image
+with required alt text; `confidential` hides repository and demo links and says details are
+anonymised; `kind` separates client work from side projects in one collection, so a future `/lab`
+page is a filter rather than a second content model.
+
+**Covers are served as AVIF at three widths** through `astro:assets`, with a fixed 16:9 frame so
+a late image never shifts the card. Astro does not process SVG sources, so an authored SVG cover
+goes through `pnpm rasterize` to a PNG first, like the hero posters.
+
+**The samples exercise every variant:** one with a cover and a case study, one confidential with
+its repo link hidden, one plain.
+
+---
+
+## Phase 4: Giorgio's content replaces the placeholders
+
+Every name, role and metric on the site belonged to a fictional "Alessandro Bernardini". The site
+now describes Giorgio, from his CV; `docs/content-source.md` maps every fact to its source and
+lists what the CV does not cover yet.
+
+**Positioning widened from "Data Engineer" to "Data & AI Engineer".** The work spans Databricks
+platforms, executive Power BI reporting and LLM agents on Microsoft Foundry, and the hero line now
+says so. Copy that was hard-wired to data engineering (the projects page description, schema
+comments, the intake template) is neutral.
+
+**Client work lives in the work history, anonymised.** The three KPMG roles describe the programme
+for "a multinational agricultural machinery manufacturer" without naming it, with no internal
+figures. Highlights carry numbers only where the CV has them; nothing is invented.
+
+**`/projects` is reserved for public projects.** Until those exist it shows three clearly marked
+fictional samples, chosen to exercise the layout: one with a full case study and a repo link, one
+with a repo link and no case study, one with neither.
+
+**A launch guard.** `pnpm check:launch` fails while `PLACEHOLDER` or `example.com` remain in
+`src/`, `public/` or the Astro config. CI runs it warn-only, so sample content can sit on a
+branch, and the go-live checklist runs it strictly.
+
+**Education can omit its start year**, because the CV gives only the graduation date for the
+degree. Skills are regrouped around the real profile, and spoken languages are listed.
+
+**Share card and favicon.** `og.png` carries the new name and line, re-laid out so nothing
+collides; the favicon is a "GB" monogram on the axis. `pnpm rasterize` no longer writes a
+placeholder `cv.pdf`, which would have overwritten the real one; the CV PDF now comes from `/cv`.
+
+---
+
+## Phase 3: inline scripts allowed by hash, not by `'unsafe-inline'`
+
+`script-src 'unsafe-inline'` meant any script injected into a page would run. The site has no
+user input today, so this is defence in depth, but it is the one CSP weakness that costs almost
+nothing to close.
+
+**`pnpm build` now hashes the inline scripts it emitted.** `scripts/csp-hashes.mjs` reads every
+page in `dist/`, takes the SHA-256 of each inline `<script>` (the no-flash theme script and three
+small modules Astro inlines), and writes them into `dist/_headers` in place of a placeholder.
+Hashing the built output means the allow-list cannot drift from what ships. If the step were ever
+skipped, the placeholder is not valid CSP, so browsers block inline scripts rather than allowing
+them: the failure is loud, not silent. Why this and not Astro's built-in CSP is in
+`docs/decisions.md`.
+
+**Verified in a browser with the real header applied:** theme toggle, scroll-spy axis, 3D hero and
+both reveal modes work with no CSP violations, and a policy without the hashes does report them,
+so the test is real.
+
+The standing security guideline from the plan went into `CLAUDE.md` in Phase 1. HSTS waits for the
+custom domain (Phase 9); account 2FA and the registrar lock are dashboard settings.
+
+---
+
+## Phase 2: CI, Dependabot, and the deployment flow
+
+Until now nothing checked a change before it reached `main`. The intended flow is: a branch, a
+pull request, CI, a Cloudflare preview, Giorgio's review, merge, live.
+
+**CI runs the definition of done on every pull request.** `.github/workflows/ci.yml` installs with
+`--frozen-lockfile`, then runs `pnpm check` and `pnpm build` (which includes the size budgets) on
+the Node version in `.nvmrc`. Two more gates cover what the build cannot: an offline link check of
+`dist/` (internal links only, so a slow external site cannot fail a PR) and Lighthouse CI on four
+pages. Accessibility, best practices and SEO fail below their thresholds; performance only warns,
+because CI runners vary too much for a hard performance gate.
+
+**The workflow can only read the repository**, and every third-party action is pinned to a commit
+with the tag in a comment. A moved tag cannot change what runs.
+
+**Dependabot opens grouped update PRs weekly**, for npm and for the workflow's actions, so a
+normal week is one or two PRs rather than ten. CI validates each one.
+
+**`README.md` documents the dashboard steps the repo cannot do itself**: connecting the Cloudflare
+Pages project, the `main` ruleset, the security toggles, and how to roll back a bad deploy.
+
+---
+
+## Phase 1: Claude Code replaces Cursor, and a 404 page
+
+The project is now worked on with Claude Code only, so its instructions moved to where Claude
+Code reads them.
+
+**`CLAUDE.md` holds the essentials; the long rules live in `.claude/rules/`.** The three Cursor
+rules became a root `CLAUDE.md` (stack, commands, never-do list, definition of done, commit style)
+plus `architecture.md` and `design-system.md` under `.claude/rules/`, which Claude Code loads
+automatically. Nothing in them changed except file references. `AGENTS.md` was Astro's stock
+boilerplate; it is now a pointer to `CLAUDE.md` for any other agent.
+
+**A standing security guideline.** `CLAUDE.md` now carries the rules from the plan's Phase 3.1:
+server-side validation for any future form, no raw HTML from untrusted input, no secrets in the
+repo, every new external origin goes through the CSP, least privilege, and no personal data or
+unanonymised client work on the site. They apply to every later change, not just one phase.
+
+**`.cursor/skills/` is gone.** 146 files and 2.9 MB of third-party design skills that the site
+never used. The `__pycache__` ignore lines existed only for their scripts.
+
+**Two design skills replace them, chosen for the design phases.** Anthropic's `frontend-design`
+and Paul Bakaus's Impeccable (v4.9.2) are vendored into `.claude/skills/`, so every session and
+contributor gets the same version. Impeccable is installed as a skill only: its optional design
+hook would run a downloaded binary on every file an agent edits, which is more than a static site
+needs to trust by default. It can be added later with `npx impeccable install`.
+
+**A 404 page.** Unknown URLs showed Astro's bare "404: Not Found". The new page uses the site's
+layout, links home, and ends with the contact section so the header's `#contact` link still works.
+Cloudflare Pages serves `dist/404.html` with a 404 status for any path that matches no file.
+
+**The plan is in the repo.** `docs/plan-of-action.md` tracks every phase, with the boxes ticked as
+work lands and the decisions taken so far recorded. Two project commands help with recurring work:
+`/add-project` and `/release-check`.
+
+---
+
+## Phase 0: first functional audit
+
+The site had been reviewed by reading the source, never by running it. This pass drove the
+production build in a real browser (desktop, phone, dark, reduced motion) and ran Lighthouse;
+the full results are in `docs/audit-2026.md`. Lighthouse scores 100 across the board, and nothing
+is broken. Two layout faults on phones are fixed here.
+
+**The phone nav fits on one line again.** At 360–414px the five items wrapped, and the sticky
+header grew to 131px — a sixth of the screen spent on chrome. A tighter column gap below 30rem
+keeps them on one line, which is what `nav.ts` already promised; the header is now 99px.
+
+**The hero meta line stacks on phones.** Location and availability wrapped onto two lines with
+the separator dot left hanging at the end of the first. Below 30rem they stack and the dot goes.
+
+---
+
 ## Motion, posters, share card, and the budget gate
 
 The remaining design work that was still sitting as "implemented in spirit".
