@@ -3,6 +3,7 @@ import { Image } from 'astro:assets';
 import Section from '../components/Section.astro';
 import TagList from '../components/TagList.astro';
 import { localizePath, toLocale, useTranslations } from '../i18n';
+import { projectAnchor } from '../lib/axis';
 import {
   entryKey,
   getFeaturedProjects,
@@ -53,7 +54,7 @@ const fallback = shown.some((project) => isFallback(project, locale));
         const meta = projectMeta(project, locale);
         const { cover } = project.data;
         return (
-          <li class="project" lang={isFallback(project, locale) ? 'en' : undefined}>
+          <li id={projectAnchor(project)} class="project" lang={isFallback(project, locale) ? 'en' : undefined}>
             <article class="project__body">
               {cover && (
                 <Image

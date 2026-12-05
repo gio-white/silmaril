@@ -39,28 +39,6 @@ export const secondaryItems: NavItem[] = [
   { href: '/cv', key: 'cv' },
 ];
 
-export interface AxisEntry {
-  /** Section id for scroll mode, or the English href for site mode. */
-  target: string;
-  key: NavKey;
-}
-
-/** Ticks for the site-level axis on dedicated pages. */
-export const axisSiteItems: AxisEntry[] = navItems.map((item) => ({
-  target: item.href,
-  key: item.key,
-}));
-
-/** Ticks for the scroll axis on the home page. */
-export const axisHomeItems: AxisEntry[] = [
-  { target: 'about', key: 'about' },
-  { target: 'projects', key: 'projects' },
-  { target: 'experience', key: 'experience' },
-  { target: 'skills', key: 'skills' },
-  { target: 'certifications', key: 'credentials' },
-  { target: 'contact', key: 'contact' },
-];
-
 /** Marks the active nav item, treating /projects/<slug> as within /projects.
  *  Takes a path with the locale prefix already removed. */
 export function isActive(itemHref: string, pathname: string): boolean {

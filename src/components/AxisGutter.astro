@@ -3,62 +3,49 @@
  * The signature element: a chart axis running down the left edge, with the
  * content plotted against it.
  *
- * Two modes, one visual language:
- *   scroll — ticks are the sections of a long page; the current one fills as
- *            you scroll (see scripts/axis.ts).
- *   site   — ticks are the pages; the current one is marked server-side.
+ * An "on this page" index on every page that has one: the ticks are the
+ * sections of the current page and the one being read fills as you scroll
+ * (see scripts/axis.ts). Each view builds its items with src/lib/axis.ts. The
+ * header already lists the pages, so the gutter never repeats them.
  *
- * Desktop labelled axis from 64rem. Below that it becomes a thin
- * scroll-progress rail rather than disappearing — same rust fill, no labels.
+ * Desktop labelled axis from 64rem, pinned below the sticky header for the
+ * whole page. Below that it becomes a thin scroll-progress rail rather than
+ * disappearing — same rust fill, no labels.
  */
-import type { AxisEntry } from '../data/nav';
-import { localizePath, toLocale, useTranslations } from '../i18n';
+import { toLocale, useTranslations } from '../i18n';
+import type { AxisEntry } from '../lib/axis';
 
 interface Props {
   items: AxisEntry[];
-  mode: 'scroll' | 'site';
-  /** Site mode only: the English href of the page currently being viewed. */
-  current?: string;
 }
 
-const { items, mode, current } = Astro.props;
-const locale = toLocale(Astro.currentLocale);
-const t = useTranslations(locale);
+const { items } = Astro.props;
+const t = useTranslations(toLocale(Astro.currentLocale));
 ---
 
 <!-- Thin progress rail for viewports that cannot fit the labelled axis.
-     Hidden from AT: the sticky header already exposes the same destinations. -->
+     Hidden from AT: it is a reading of the scroll position, not navigation. -->
 <div class="axis-rail" aria-hidden="true">
   <div class="axis-rail__fill" data-axis-rail></div>
 </div>
 
-<nav class="axis" data-axis={mode} aria-label={mode === 'site' ? t.layout.siteSections : t.layout.onThisPage}>
+<nav class="axis" data-axis aria-label={t.layout.onThisPage}>
   <ol class="axis__list">
     {
-      items.map((item) => {
-        const href = mode === 'scroll' ? `#${item.target}` : localizePath(item.target, locale);
-        const isCurrent = mode === 'site' && item.target === current;
-        return (
-          <li class="axis__row">
-            <a
-              class:list={['axis__tick', { 'is-current': isCurrent }]}
-              href={href}
-              data-axis-tick={mode === 'scroll' ? item.target : undefined}
-              aria-current={isCurrent ? 'page' : undefined}
-            >
-              <span class="axis__mark" aria-hidden="true" />
-              <span class="axis__label">{t.nav[item.key]}</span>
-            </a>
-          </li>
-        );
-      })
+      items.map((item) => (
+        <li class="axis__row">
+          <a class="axis__tick" href={`#${item.target}`} data-axis-tick={item.target}>
+            <span class="axis__mark" aria-hidden="true" />
+            <span class="axis__label">{item.label}</span>
+          </a>
+        </li>
+      ))
     }
   </ol>
 </nav>
 
-<!-- Unconditional: Astro hoists <script> at build time, so wrapping one in a
-     runtime condition is misleading - it ships either way. initAxis() exits
-     immediately when there is no scroll-mode axis on the page. -->
+<!-- Unconditional: Astro hoists <script> at build time and bundles it only on
+     pages that render this component. -->
 <script>
   import { initAxis, initAxisRail } from '../scripts/axis';
 
@@ -92,8 +79,13 @@ const t = useTranslations(locale);
 
   @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
+      /* Longhands on purpose. Written as `animation: …` plus
+       * `animation-timeline`, the CSS minifier folds the timeline into the
+       * shorthand, which browsers reject (the shorthand can only reset it), so
+       * the rail never filled. */
       :global(html:not([data-reveal-js])) .axis-rail__fill {
-        animation: axis-progress linear;
+        animation-name: axis-progress;
+        animation-timing-function: linear;
         animation-timeline: scroll();
       }
     }
@@ -109,15 +101,25 @@ const t = useTranslations(locale);
     display: none;
   }
 
+  /* Sticky inside .shell__axis, which BaseLayout stretches to the height of
+   * the main column: the axis stays put below the header for the whole page
+   * and comes to rest above the footer. It sticks at the same offset that
+   * anchors land on, so a clicked section's heading lines up with the top of
+   * the axis. A long index scrolls inside itself rather than off-screen. */
   @media (min-width: 64rem) {
     .axis {
       display: block;
       position: sticky;
-      inset-block-start: 6rem;
-      align-self: start;
+      inset-block-start: var(--header-offset);
+      max-block-size: calc(100dvh - var(--header-offset) - var(--space-m));
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
       /* The rule itself. Everything else hangs off it. */
       border-inline-start: var(--border-hair) solid var(--color-rule);
-      padding-inline-start: var(--space-s);
+      /* Room for the focus ring, which the scroll container would clip. */
+      padding-block: var(--space-3xs);
+      padding-inline: var(--space-s) var(--space-3xs);
     }
   }
 
@@ -131,8 +133,8 @@ const t = useTranslations(locale);
 
   .axis__tick {
     display: grid;
-    grid-template-columns: 1.25rem 1fr;
-    align-items: center;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    align-items: start;
     gap: var(--space-2xs);
     text-decoration: none;
     color: var(--color-text-muted);
@@ -148,12 +150,32 @@ const t = useTranslations(locale);
    * alone. */
   .axis__mark {
     display: block;
+    /* Centred on the first line, so labels that wrap (project titles, role
+     * names) still hang off their tick. */
+    margin-block-start: 0.7em;
     block-size: var(--border-hair);
     inline-size: 0.5rem;
     background-color: var(--color-rule-strong);
     transition:
       inline-size var(--duration-base) var(--ease-out),
       background-color var(--duration-base) var(--ease-out);
+  }
+
+  .axis__label {
+    overflow-wrap: anywhere;
+  }
+
+  /* The global 44px rule exempts links inside lists, so the axis opts back in:
+   * a tablet in landscape gets the labelled axis and a finger to use it. */
+  @media (pointer: coarse) {
+    .axis__tick {
+      align-items: center;
+      min-block-size: 2.75rem;
+    }
+
+    .axis__mark {
+      margin-block-start: 0;
+    }
   }
 
   .axis__tick:hover {

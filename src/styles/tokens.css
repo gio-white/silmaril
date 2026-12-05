@@ -134,6 +134,13 @@
   /* Space reserved for the axis gutter. Zero until it appears at 64rem. */
   --axis-width: 0rem;
 
+  /* Height of the sticky header plus a little air. Anchor targets land here
+   * (scroll-padding-top), the axis gutter sticks here, and the scroll-spy
+   * reads from here, so all three agree on where "the top" is. The header
+   * wraps to two rows on a phone and grows with coarse-pointer targets, hence
+   * the steps below. */
+  --header-offset: 7.5rem;
+
   --radius-sm: 2px;
   --radius-md: 4px;
   --border-hair: 1px;
@@ -170,9 +177,28 @@
   color-scheme: dark;
 }
 
+@media (min-width: 48rem) {
+  :root {
+    --header-offset: 5rem;
+  }
+}
+
 @media (min-width: 64rem) {
   :root {
     --axis-width: 9rem;
+  }
+}
+
+@media (min-width: 64rem) and (pointer: fine) {
+  :root {
+    --header-offset: 4rem;
+  }
+}
+
+/* Phone landscape unpins the header (BaseLayout), so nothing covers anchors. */
+@media (orientation: landscape) and (max-height: 40rem) {
+  :root {
+    --header-offset: var(--space-s);
   }
 }
 

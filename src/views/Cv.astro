@@ -1,7 +1,9 @@
 ---
+import AxisGutter from '../components/AxisGutter.astro';
 import { getProfile } from '../data/profile';
 import { toLocale, useTranslations } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { cvAxis } from '../lib/axis';
 import {
   formatMonth,
   formatRange,
@@ -44,6 +46,8 @@ const contacts = [
   title={`${t.pages.cv.title} — ${profile.name}`}
   description={t.pages.cv.description(profile.name, profile.role)}
 >
+  <AxisGutter slot="axis" items={cvAxis(t)} />
+
   <article class="cv">
     <header class="cv__head">
       <div class="cv__identity">
@@ -362,6 +366,11 @@ const contacts = [
     .cv__download,
     .cv__contact-section {
       display: none;
+    }
+
+    /* The axis column is hidden above; drop the grid that reserves it. */
+    :global(.shell--axis) {
+      display: block;
     }
 
     .cv {

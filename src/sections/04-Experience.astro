@@ -2,6 +2,7 @@
 import Section from '../components/Section.astro';
 import TagList from '../components/TagList.astro';
 import { localizePath, toLocale, useTranslations } from '../i18n';
+import { roleAnchor } from '../lib/axis';
 import { formatRange, getEducation, getRoles, isFallback } from '../lib/content';
 
 /**
@@ -40,7 +41,7 @@ const fallback = [...roles, ...education].some((entry) => isFallback(entry, loca
   <ol class="timeline" role="list">
     {
       roles.map((entry) => (
-        <li class="entry" lang={isFallback(entry, locale) ? 'en' : undefined}>
+        <li id={roleAnchor(entry)} class="entry" lang={isFallback(entry, locale) ? 'en' : undefined}>
           <div class="entry__when tabular">
             <time datetime={entry.data.start}>
               {formatRange(entry.data.start, entry.data.end, locale)}
@@ -72,7 +73,7 @@ const fallback = [...roles, ...education].some((entry) => isFallback(entry, loca
 
   {
     education.length > 0 && (
-      <div class="education">
+      <div id="education" class="education">
         <h3 class="education__heading label">{t.experience.education}</h3>
         <ol class="timeline" role="list">
           {education.map((entry) => (

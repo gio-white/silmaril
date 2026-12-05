@@ -7,6 +7,45 @@ Newest first.
 
 ---
 
+## Axis gutter: stays on screen, lands where you click, indexes every page
+
+**What was wrong.** The axis gutter scrolled off the page: `.axis` was sticky, but its wrapper was
+only as tall as the axis (the shell grid aligns items to the start), so sticky had no room to
+move; by 800px of scroll it was 750px above the viewport on every page. Clicking a tick landed
+the section's *top padding* under the header, leaving its heading 140px lower, and the
+highlighted tick switched while the incoming heading was still mid-screen. Short final sections
+could only light by hitting the very bottom of the page, so clicking one could leave its
+neighbour lit. On every page except home the gutter repeated the header's four links.
+
+**What changed and why.**
+
+- `.shell__axis` stretches to the height of the main column, so the sticky axis stays pinned
+  below the header for the whole page and comes to rest above the footer.
+- A new `--header-offset` token is the single definition of "the top": anchors land there
+  (`scroll-padding-top`), the axis sticks there, and the scroll-spy reads from there. It steps up
+  on phones (two-row header) and coarse pointers, where the old fixed 4rem let the header cover
+  `#contact` headings.
+- Sections carry a negative `scroll-margin-top` equal to their top padding, so a jump lands the
+  heading just below the header, consistently.
+- The scroll-spy measures each target where a jump would land it and compares it with a reading
+  line a quarter of the way down the visible area. Over the last screenful the line slides to the
+  bottom edge so short final sections get their turn in order, and a clicked tick (or a followed
+  `#hash`) stays current until the visitor scrolls by hand. The result depends only on scroll
+  position, so it is the same scrolling up or down. Smooth scrolling stays CSS-only, so reduced
+  motion still jumps instantly.
+- The gutter is now an "on this page" index everywhere (projects, case-study headings, roles,
+  stack and certifications, CV sections), built per view in `src/lib/axis.ts`. The site-level
+  mode and `axisSiteItems` are gone, and `/now` and the 404 drop the gutter, being too short to
+  need one. Ticks are 44px tall under coarse pointers (the global rule exempts links in lists).
+- The mobile progress rail never filled in Chromium: the CSS minifier folded
+  `animation-timeline: scroll()` into the `animation` shorthand, which browsers reject, and the JS
+  fallback stood aside because the browser supports timelines. It is now written as longhands.
+
+Verified in Chromium at 1440×900 and 1280×800 on every page in both languages: the gutter holds at
+64px from the top throughout, every tick lands its section below the header and becomes current,
+and a scroll sweep in both directions lights the same tick at every position. No horizontal
+overflow at 360px, the rail fills on phones (CSS) and under reduced motion (JS), and critical-path
+JS stays at 1.3 kB gzip.
 ## Freshness warnings for /now and certifications
 
 A `/now` page that says "this month" but was written in the spring, or a certification listed as

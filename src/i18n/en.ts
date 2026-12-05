@@ -9,7 +9,6 @@ export const en = {
   layout: {
     skipLink: 'Skip to content',
     primaryNav: 'Primary',
-    siteSections: 'Site sections',
     onThisPage: 'On this page',
     secondaryNav: 'More',
     language: 'Language',
@@ -43,6 +42,7 @@ export const en = {
     problem: 'Problem',
     approach: 'Approach',
     outcome: 'Outcome',
+    overview: 'Overview',
     topics: 'Topics',
     stack: 'Stack',
     stackOf: (name: string) => `${name} stack`,

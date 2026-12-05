@@ -54,14 +54,22 @@ const headingId = `${id}-heading`;
 
 <style>
   .section {
-    padding-block: var(--space-section);
+    --section-pad-start: var(--space-section);
+
+    padding-block: var(--section-pad-start) var(--space-section);
     border-block-start: var(--border-hair) solid var(--color-rule);
+    /* A jump to #section lands its heading just below the sticky header, not
+     * its top padding: the negative margin cancels the padding, and the root
+     * scroll-padding-top adds the header offset. scripts/axis.ts reads this
+     * value back, so the scroll-spy agrees with where a click lands. */
+    scroll-margin-block-start: calc(-1 * var(--section-pad-start));
   }
 
   /* The first section on a page sits against the header already. */
   .section:first-of-type {
+    --section-pad-start: var(--space-xl);
+
     border-block-start: none;
-    padding-block-start: var(--space-xl);
   }
 
   .section__head {
