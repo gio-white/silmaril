@@ -25,6 +25,7 @@ pnpm dev
 | `pnpm check:budgets` | Gzip/size budgets against `dist/` (also runs at the end of `pnpm build`) |
 | `pnpm check:launch` | Fails while `PLACEHOLDER` or `example.com` remain; must pass before go-live |
 | `pnpm check:translations` | Lists content not yet translated to Italian (warning only) |
+| `pnpm check:freshness` | Warns about a `/now` page older than 90 days and certifications expiring within 60 days (warning only) |
 | `pnpm cv:pdf` | Prints `/cv` and `/it/cv` to `public/cv.pdf` and `cv-it.pdf` (needs a build and Chrome) |
 | `pnpm rasterize` | Renders the authored SVGs to the posters, share card, favicon and sample cover |
 

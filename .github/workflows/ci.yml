@@ -50,6 +50,11 @@ jobs:
       - name: Untranslated content
         run: node scripts/check-translations.mjs
 
+      # A stale /now page or a certification about to expire. Always exits 0:
+      # it is a reminder, never a reason to block a merge.
+      - name: Stale /now and expiring certifications
+        run: node scripts/check-freshness.mjs --github
+
       # Internal links only. External URLs are skipped so a slow third-party
       # site cannot turn a PR red.
       - name: Check links in the built site

@@ -7,6 +7,23 @@ Newest first.
 
 ---
 
+## Freshness warnings for /now and certifications
+
+A `/now` page that says "this month" but was written in the spring, or a certification listed as
+current after it lapsed, reads as careless, and nothing would notice until a reader did.
+`pnpm check:freshness` (`scripts/check-freshness.mjs`, Node built-ins only) now warns when either
+`/now` page is older than 90 days, when English and Italian were updated more than 7 days apart,
+when a certification expires within 60 days, and, separately, when one has already expired. It
+also says how many certifications have no `expires` recorded, since those cannot be checked.
+
+It runs in CI next to the other warn-only steps and in `/release-check`. It always exits 0, because
+it is a to-do list and stale content is never a reason to block a merge; it fails only when a file
+it needs cannot be read. "Today" can be fixed with `--today=YYYY-MM-DD` or `FRESHNESS_TODAY` so the
+warnings can be tested. `docs/content-intake.md` now asks for `expires` on certifications and a
+monthly `/now` update.
+
+---
+
 ## Deploy as a Cloudflare Worker with static assets
 
 Cloudflare's dashboard now creates new projects as Workers ("Create application") and asks for a
