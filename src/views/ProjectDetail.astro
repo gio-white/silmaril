@@ -3,10 +3,10 @@ import { Image } from 'astro:assets';
 import { type CollectionEntry, render } from 'astro:content';
 import AxisGutter from '../components/AxisGutter.astro';
 import TagList from '../components/TagList.astro';
-import { axisSiteItems } from '../data/nav';
 import { getProfile } from '../data/profile';
 import { localizePath, toLocale, useTranslations } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { caseStudyAxis } from '../lib/axis';
 import { isFallback, projectMeta, publicLinks } from '../lib/content';
 import Contact from '../sections/07-Contact.astro';
 
@@ -19,7 +19,7 @@ interface Props {
 }
 
 const { project } = Astro.props;
-const { Content } = await render(project);
+const { Content, headings } = await render(project);
 
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale);
@@ -34,10 +34,10 @@ const { cover, tags, confidential } = project.data;
   title={`${project.data.title} — ${profile.name}`}
   description={project.data.summary}
 >
-  <AxisGutter slot="axis" items={axisSiteItems} mode="site" current="/projects" />
+  <AxisGutter slot="axis" items={caseStudyAxis(headings, t)} />
 
   <article class="case" lang={fallback ? 'en' : undefined}>
-    <header class="case__head">
+    <header id="overview" class="case__head">
       <p class="label">
         <a href={localizePath('/projects', locale)} class="case__back">{t.nav.projects}</a>
       </p>

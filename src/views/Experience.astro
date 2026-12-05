@@ -1,9 +1,10 @@
 ---
 import AxisGutter from '../components/AxisGutter.astro';
-import { axisSiteItems } from '../data/nav';
 import { getProfile } from '../data/profile';
 import { toLocale, useTranslations } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { experienceAxis } from '../lib/axis';
+import { getEducation, getRoles } from '../lib/content';
 import Experience from '../sections/04-Experience.astro';
 import Contact from '../sections/07-Contact.astro';
 
@@ -15,13 +16,15 @@ import Contact from '../sections/07-Contact.astro';
 const locale = toLocale(Astro.currentLocale);
 const t = useTranslations(locale);
 const profile = getProfile(locale);
+const roles = await getRoles(locale);
+const hasEducation = (await getEducation(locale)).length > 0;
 ---
 
 <BaseLayout
   title={`${t.pages.experience.title} — ${profile.name}`}
   description={t.pages.experience.description(profile.name, profile.role)}
 >
-  <AxisGutter slot="axis" items={axisSiteItems} mode="site" current="/experience" />
+  <AxisGutter slot="axis" items={experienceAxis(roles, hasEducation, t)} />
 
   <Experience as="h1" showEducation />
   <Contact />

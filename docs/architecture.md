@@ -57,6 +57,34 @@ nine, the link appears on its own and the dedicated page starts earning its plac
 The practical consequence is that **no decision is needed about which sections deserve their own
 page** — the site changes shape as content accumulates.
 
+## The axis gutter
+
+The labelled axis in the left column (from 64rem) is an **"on this page" index on every page that
+has one**: its ticks are the sections of the page being read, never the other pages, which the
+header already lists. Each view passes its items to `src/components/AxisGutter.astro` from a
+builder in `src/lib/axis.ts`:
+
+| Page | Ticks |
+| --- | --- |
+| `/` | About, Projects, Experience, Skills, Credentials, Contact |
+| `/projects` | One per project card, then Contact |
+| `/projects/<slug>` | Overview, the case study's `##` headings, Contact |
+| `/experience` | One per role (title before the dash), Education, Contact |
+| `/skills` | Stack, Certifications, Contact |
+| `/cv` | Profile, Experience, Skills, Certifications, Education, Contact |
+| `/now`, 404 | No gutter: too short to need an index |
+
+Ids that come from content (`project-<slug>`, `role-<file>`) are built by helpers in the same
+module, which the sections also call, so a tick cannot point at an id spelled differently.
+
+The axis is sticky inside `.shell__axis`, which `BaseLayout` stretches to the height of the main
+column, so it stays pinned below the header for the whole page and rests above the footer.
+`--header-offset` (in `tokens.css`) is the one value for "the top": anchors land there
+(`scroll-padding-top`), the axis sticks there, and the scroll-spy reads from there. Sections use a
+negative `scroll-margin-top` equal to their top padding, so a jump lands the heading, not empty
+padding, under the header. `src/scripts/axis.ts` explains how the current tick is chosen. Below
+64rem the gutter is a 2px scroll-progress rail.
+
 ## Content model
 
 All content is files in `src/content/`, validated by Zod at build time.
@@ -110,6 +138,8 @@ src/
   sections/        one per content domain, limit-aware
   components/      shared pieces
   content/         collections and schemas
+  lib/             build-time helpers: content queries, axis items
+  data/            typed modules: profile, navigation
   three/           Scene3D loader + one folder per scene
   scripts/         the small amount of TypeScript shipped to browsers
   styles/          tokens.css, reset.css, type.css, motion.css
@@ -128,7 +158,9 @@ JavaScript that does ship:
    visitors never see a white flash.
 2. **Scroll-spy** — plain TypeScript, drives the axis gutter. Computed from bounding rects
    against a reading line, not from IntersectionObserver visibility, because several tall
-   sections can be on screen at once.
+   sections can be on screen at once. The line slides to the bottom edge over the last
+   screenful so short final sections still light, and a clicked tick stays current until the
+   visitor scrolls by hand.
 3. **Reveal fallback** — a small IntersectionObserver, only when CSS scroll-driven animations
    are missing.
 4. **The 3D hero** — dynamically imported, gated, never on the critical path.

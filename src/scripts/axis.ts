@@ -9,56 +9,90 @@
  * Deliberately computed from bounding rects rather than from
  * IntersectionObserver visibility. An observer answers "is this section on
  * screen", which is the wrong question: with tall sections, several are on
- * screen at once and near the top of the page none of them are inside a tuned
- * rootMargin band, so no tick lights up at all. Reading positions against a
- * single anchor line answers "which section am I reading", which is the
- * question the axis is actually asking, and it is deterministic.
+ * screen at once. Reading positions against a single reading line answers
+ * "which section am I reading", and it is deterministic — the same scroll
+ * position lights the same tick whichever way you arrived at it.
+ *
+ * Three rules keep the lit tick honest:
+ *
+ * 1. Each target is measured where a jump to it lands: its top minus its
+ *    scroll-margin (sections use a negative margin so their heading, not their
+ *    top padding, lands under the header). The reading line sits a quarter of
+ *    the way down the visible area below the header, so a clicked section is
+ *    always past it and the next one never is.
+ * 2. Over the last screenful of scroll the reading line slides down to the
+ *    bottom edge, so short final sections that can never reach it still get
+ *    their turn, in order, before the page stops.
+ * 3. A tick that was clicked (or a #hash that was followed) stays current
+ *    until the visitor scrolls by hand. Without that, clicking a short section
+ *    near the bottom lands on it and lights its neighbour.
  *
  * Cost is trivial — a handful of getBoundingClientRect calls, rAF-throttled,
- * on a passive listener.
+ * on passive listeners.
  */
 
 const ACTIVE = 'is-current';
 
-/** Fraction of the viewport height used as the reading line. */
-const ANCHOR_RATIO = 0.35;
+/** Where the reading line sits, as a fraction of the viewport below the
+ *  header offset. */
+const LINE_RATIO = 0.25;
+
+/** Keys that scroll the page; pressing one hands control back to the spy. */
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 export function initAxis(): void {
-  const axis = document.querySelector<HTMLElement>('[data-axis="scroll"]');
+  const axis = document.querySelector<HTMLElement>('[data-axis]');
   if (!axis) return;
+  const nav = axis;
 
   const ticks = new Map<string, HTMLElement>();
-  for (const tick of axis.querySelectorAll<HTMLElement>('[data-axis-tick]')) {
+  for (const tick of nav.querySelectorAll<HTMLElement>('[data-axis-tick]')) {
     const id = tick.dataset.axisTick;
     if (id) ticks.set(id, tick);
   }
 
-  const sections = [...ticks.keys()]
+  const targets = [...ticks.keys()]
     .map((id) => document.getElementById(id))
     .filter((el): el is HTMLElement => el !== null);
-  if (sections.length === 0) return;
+  if (targets.length === 0) return;
 
+  // Scroll margins and the root scroll padding come from tokens that scale
+  // with the viewport, so they are re-read on resize rather than every frame.
+  let margins: number[] = [];
+  let padding = 0;
+  function measure(): void {
+    margins = targets.map((el) => Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0);
+    padding = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+  }
+
+  let pinned: string | undefined;
   let painted: string | undefined;
 
   function activeId(): string | undefined {
-    // The last section to have crossed the reading line is the one being read.
-    const anchor = window.innerHeight * ANCHOR_RATIO;
+    const view = window.innerHeight;
+    const remaining = document.documentElement.scrollHeight - view - window.scrollY;
+    const line = padding + (view - padding) * LINE_RATIO;
+    // Rule 2: within the last (view - line) pixels of scroll, the line moves
+    // down as fast as the page moves up, reaching the bottom edge at the end.
+    const reading = Math.max(line, view - Math.max(remaining, 0));
+
     let active: string | undefined;
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top <= anchor) active = section.id;
-    }
-
-    // The final section is often too short to reach the anchor before the page
-    // stops scrolling, which would leave the last tick permanently unlit.
-    const atBottom =
-      window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-    if (atBottom) active = sections[sections.length - 1]?.id;
-
+    let activeTop = Number.NEGATIVE_INFINITY;
+    targets.forEach((el, i) => {
+      const top = el.getBoundingClientRect().top - (margins[i] ?? 0);
+      // The last target past the line wins. Strictly lower down, though:
+      // cards side by side in a grid row share a top, and the first of them
+      // is the one being read.
+      if (top <= reading + 1 && top > activeTop + 1) {
+        active = el.id;
+        activeTop = top;
+      }
+    });
     return active;
   }
 
   function paint(): void {
-    const current = activeId();
+    const current = pinned ?? activeId();
     if (current === painted) return;
     painted = current;
 
@@ -66,7 +100,13 @@ export function initAxis(): void {
       const isCurrent = id === current;
       tick.classList.toggle(ACTIVE, isCurrent);
       if (isCurrent) {
-        tick.setAttribute('aria-current', 'true');
+        tick.setAttribute('aria-current', 'location');
+        // A long index scrolls inside the gutter; keep the lit tick in view
+        // without scrolling the page (scrollIntoView would).
+        const row = tick.offsetTop - nav.offsetTop;
+        if (row < nav.scrollTop || row + tick.offsetHeight > nav.scrollTop + nav.clientHeight) {
+          nav.scrollTop = row - nav.clientHeight / 2;
+        }
       } else {
         tick.removeAttribute('aria-current');
       }
@@ -83,8 +123,50 @@ export function initAxis(): void {
     });
   }
 
+  function pin(id: string | undefined): void {
+    pinned = id !== undefined && ticks.has(id) ? id : undefined;
+    schedule();
+  }
+
+  function release(): void {
+    if (pinned === undefined) return;
+    pinned = undefined;
+    schedule();
+  }
+
+  function hashTarget(): string | undefined {
+    return decodeURIComponent(window.location.hash.slice(1)) || undefined;
+  }
+
+  // Rule 3. The browser does the scrolling (smooth or not, per
+  // prefers-reduced-motion in CSS); this only decides which tick is lit.
+  nav.addEventListener('click', (event) => {
+    const tick = (event.target as Element).closest<HTMLElement>('[data-axis-tick]');
+    if (tick) pin(tick.dataset.axisTick);
+  });
+  window.addEventListener('hashchange', () => pin(hashTarget()));
+  window.addEventListener('wheel', release, { passive: true });
+  window.addEventListener('touchstart', release, { passive: true });
+  window.addEventListener('keydown', (event) => {
+    if (SCROLL_KEYS.has(event.key)) release();
+  });
+  // Dragging the scrollbar: a press anywhere outside the gutter.
+  window.addEventListener('pointerdown', (event) => {
+    if (!nav.contains(event.target as Node)) release();
+  });
+
   window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule, { passive: true });
+  window.addEventListener(
+    'resize',
+    () => {
+      measure();
+      schedule();
+    },
+    { passive: true },
+  );
+
+  measure();
+  pinned = ticks.has(hashTarget() ?? '') ? hashTarget() : undefined;
   paint();
 }
 

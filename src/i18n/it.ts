@@ -6,7 +6,6 @@ export const it: Dictionary = {
   layout: {
     skipLink: 'Vai al contenuto',
     primaryNav: 'Principale',
-    siteSections: 'Sezioni del sito',
     onThisPage: 'In questa pagina',
     secondaryNav: 'Altro',
     language: 'Lingua',
@@ -40,6 +39,7 @@ export const it: Dictionary = {
     problem: 'Problema',
     approach: 'Approccio',
     outcome: 'Risultato',
+    overview: 'Panoramica',
     topics: 'Temi',
     stack: 'Stack',
     stackOf: (name: string) => `Stack di ${name}`,

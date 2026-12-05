@@ -67,6 +67,20 @@ whether a link is shown.
 **`.astro` files stay thin.** Biome's `.astro` support is experimental, so real logic belongs in
 `.ts`/`.tsx` where linting is reliable.
 
+## The axis gutter
+
+The left-column axis is an **"on this page" index**: ticks are the current page's sections, never
+the site's pages (the header lists those). Each view builds its items with `src/lib/axis.ts` and
+passes them to `<AxisGutter slot="axis" items={…} />`; a page too short to need one (`/now`, 404)
+leaves the slot empty and the layout drops the column.
+
+- Every tick targets a stable id on the same page. Ids derived from content come from the helpers
+  in `src/lib/axis.ts` (`projectAnchor`, `roleAnchor`), used by both the section and the axis.
+- Labels are dictionary strings or already-localised content, never hardcoded text.
+- `--header-offset` is the shared "top": `scroll-padding-top`, the sticky axis and the
+  scroll-spy all read it. Do not add a second header-height value.
+- `.shell__axis` must stay stretched to the main column, or the sticky axis scrolls away.
+
 ## Content lives in files, not a database
 
 Content collections in `src/content/`, validated by Zod at build time, baked into static HTML.

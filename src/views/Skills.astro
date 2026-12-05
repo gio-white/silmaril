@@ -1,9 +1,9 @@
 ---
 import AxisGutter from '../components/AxisGutter.astro';
-import { axisSiteItems } from '../data/nav';
 import { getProfile } from '../data/profile';
 import { toLocale, useTranslations } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { skillsAxis } from '../lib/axis';
 import Skills from '../sections/05-Skills.astro';
 import Certifications from '../sections/06-Certifications.astro';
 import Contact from '../sections/07-Contact.astro';
@@ -22,7 +22,7 @@ const profile = getProfile(locale);
   title={`${t.pages.skills.title} — ${profile.name}`}
   description={t.pages.skills.description(profile.name, profile.role)}
 >
-  <AxisGutter slot="axis" items={axisSiteItems} mode="site" current="/skills" />
+  <AxisGutter slot="axis" items={skillsAxis(t)} />
 
   <Skills as="h1" />
   <Certifications standalone />
