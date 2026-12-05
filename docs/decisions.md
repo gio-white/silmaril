@@ -282,7 +282,7 @@ dependency in it is a major bump.
 
 Clicking merge every Monday on a green patch bump added nothing: the review was CI, and CI already
 gates the merge. Auto-merge keeps that gate, because GitHub's auto-merge waits for the required
-status checks (`Check and build`, `Lighthouse`) set in the ruleset on `main`. The workflow refuses
+status checks (`Check and build`, `Lighthouse`, `Visual regression`) set in the ruleset on `main`. The workflow refuses
 to run while "Allow auto-merge" is off, and it only arms PRs opened by Dependabot from this
 repository, with write permissions scoped to that one job.
 

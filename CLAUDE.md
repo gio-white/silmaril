@@ -24,7 +24,7 @@ Two longer rule sets load automatically from `.claude/rules/`:
 | 3D | `three`, imported directly | No React Three Fiber. |
 | Linter + formatter | Biome | Replaces ESLint, Prettier and Stylelint. |
 | Package manager | pnpm (enforced) | |
-| Runtime | Node `>=22.19.0` | See `.nvmrc`. |
+| Runtime | Node `>=22.23.4` | See `.nvmrc`. |
 | Host | Cloudflare Workers with static assets, free tier | Build `pnpm build`, deploy `npx wrangler deploy`; config in `wrangler.toml`. |
 | API | `worker/index.ts`, runs for `/api/*` only | Zod validation, Turnstile, Rate Limiting binding, KV, Resend. Secrets are Worker secrets. |
 
@@ -44,6 +44,8 @@ pnpm check:launch     # fails while PLACEHOLDER or example.com remain (strict at
 pnpm check:live -- <url>  # routes, 404s, headers of a deployed site (--local for `pnpm preview`)
 pnpm check:translations # list content not yet translated to Italian (warning only)
 pnpm check:freshness  # stale /now page, certifications expiring soon (warning only)
+pnpm test:visual      # screenshot tests vs committed baselines (needs a build; CI is the reference)
+pnpm test:visual:update # rewrite changed baselines — run it via the "Update visual baselines" workflow
 pnpm rasterize        # SVG → AVIF/WebP posters and og.png
 ```
 

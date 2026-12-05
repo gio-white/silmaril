@@ -68,6 +68,7 @@ whether a link is shown.
 | `src/scripts/` | The small amount of plain TypeScript shipped to the browser. |
 | `scripts/` | Node scripts for the build and for CI (including the live-site health check), never shipped. |
 | `worker/` | The Worker for `/api/*` (`run_worker_first` in `wrangler.toml`). Outside `src/` so Astro never bundles it. Every other path stays a static asset. |
+| `tests/visual/` | Playwright screenshot tests (`playwright.config.ts` at the root). Baselines in `__screenshots__/` come only from the CI runner. A new route that matters visually gets a line in `PAGES`. |
 
 **`.astro` files stay thin.** Biome's `.astro` support is experimental, so real logic belongs in
 `.ts`/`.tsx` where linting is reliable.

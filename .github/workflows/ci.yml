@@ -89,3 +89,49 @@ jobs:
       # Thresholds live in lighthouserc.json.
       - name: Run Lighthouse CI
         run: npx --yes @lhci/cli@0.15.1 autorun
+
+  # Screenshot comparison of key pages against the baselines committed in
+  # tests/visual/__screenshots__/. Catches a broken layout that builds, lints
+  # and scores fine: the case a dependency update PR can otherwise hide.
+  visual:
+    name: Visual regression
+    needs: build
+    # Pinned, not ubuntu-latest: the baselines depend on the runner's font
+    # rendering, so an image change would otherwise fail every screenshot.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # The site the build job already built and checked, not a second build.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Compare screenshots
+        run: pnpm test:visual
+
+      # Expected, actual and diff images for every failing page, plus any
+      # baseline that did not exist yet. Download it from the run's summary.
+      - name: Upload screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-diffs
+          path: |
+            test-results/
+            tests/visual/__screenshots__/
+          retention-days: 14

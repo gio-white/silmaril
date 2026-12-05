@@ -15,14 +15,19 @@ Run the release checklist for the current branch and report each item as pass or
      page.
    - The nav marks the current page; the theme choice persists across navigation with no flash.
    - No horizontal overflow at 360px.
-4. Run `pnpm check:launch` and list any placeholders it reports. Before go-live it must pass.
-5. Run `pnpm check:freshness` and list anything it reports: a `/now` page older than 90 days or
+4. `pnpm test:visual`: the screenshot comparisons. On CI's runner (the **Visual regression**
+   check) they must pass; locally, outside Linux, expect small font differences and judge the
+   diff images in `test-results/` rather than the pass/fail. If a page changed on purpose, the
+   baselines are regenerated with the **Update visual baselines** workflow, never committed from a
+   laptop (README, "Visual tests").
+5. Run `pnpm check:launch` and list any placeholders it reports. Before go-live it must pass.
+6. Run `pnpm check:freshness` and list anything it reports: a `/now` page older than 90 days or
    out of step between languages, and certifications expiring within 60 days or already expired.
    Warning only; it never blocks a release.
-6. If `worker/` or `wrangler.toml` changed, `npx wrangler deploy --dry-run` accepts the config, and
+7. If `worker/` or `wrangler.toml` changed, `npx wrangler deploy --dry-run` accepts the config, and
    `npx wrangler dev` (with `.dev.vars` from `.dev.vars.example`) still serves the static pages,
    `_headers` and both 404s, while `/api/cv-request` rejects a GET and a cross-origin POST.
-7. Check that `CHANGELOG.md` has an entry for this branch and that `docs/` matches any structural
+8. Check that `CHANGELOG.md` has an entry for this branch and that `docs/` matches any structural
    change.
 
 Summarise the result as a short table, with screenshots of anything that failed.

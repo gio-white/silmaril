@@ -5,7 +5,7 @@ near-zero JavaScript, light and dark themes, and a lazy-loaded three.js hero.
 
 ## Quick start
 
-Requires Node `>=22.19.0` (see `.nvmrc`) and pnpm.
+Requires Node `>=22.23.4` (see `.nvmrc`) and pnpm.
 
 ```bash
 pnpm install
@@ -27,9 +27,48 @@ pnpm dev
 | `pnpm check:live -- <url>` | Checks a deployed site from outside: every sitemap page in both languages, both 404s, security and cache headers, the LinkedIn link. Add `--local` against `pnpm preview`, which does not apply `_headers` or the Italian 404 |
 | `pnpm check:translations` | Lists content not yet translated to Italian (warning only) |
 | `pnpm check:freshness` | Warns about a `/now` page older than 90 days and certifications expiring within 60 days (warning only) |
+| `pnpm test:visual` | Screenshot tests of key pages against the committed baselines (needs a build) |
+| `pnpm test:visual:update` | Rewrites the baselines that changed; CI runs it for you (see below) |
 | `pnpm rasterize` | Renders the authored SVGs to the posters, share card, favicon and sample cover |
 
 pnpm is enforced. `npm install` and `yarn` are rejected by a preinstall guard.
+
+## Visual tests
+
+`pnpm test:visual` takes full-page screenshots of the home page (English and Italian),
+`/experience`, `/skills`, `/projects`, one case study and the 404, at desktop (1440×900) and phone
+(390×844) size, in light and dark, and compares each with a baseline image in
+`tests/visual/__screenshots__/`. They run on every pull request in CI as the **Visual regression**
+check, so a dependency update that quietly breaks a layout turns the PR red. When a check fails,
+the run's summary has a `visual-diffs` artifact with the expected, actual and diff image of each
+page that changed.
+
+The screenshots are taken with reduced motion, so the static hero poster shows instead of the 3D
+scene and nothing is mid-animation; the footer's copyright year is masked so the new year does not
+fail every page.
+
+**Baselines come from the CI runner, not a laptop**, because fonts render slightly differently on
+every machine. After a change that is *meant* to alter how a page looks:
+
+1. Push the branch and open the PR as usual. The visual check fails, which is expected; look at the
+   `visual-diffs` artifact to confirm the change is the one you meant.
+2. In GitHub, Actions → **Update visual baselines** → Run workflow → choose the PR's branch.
+3. When it finishes, download its `visual-baselines` artifact into place and commit it (the run ID
+   is the number at the end of the run's URL):
+
+   ```bash
+   rm -rf tests/visual/__screenshots__/linux
+   gh run download <run-id> --name visual-baselines --dir tests/visual/__screenshots__
+   git add tests/visual/__screenshots__ && git commit -m "test: update visual baselines"
+   git push
+   ```
+
+   (Or download the zip from the run page and unzip it into `tests/visual/__screenshots__/`.)
+
+To run the tests locally: `pnpm build`, then `pnpm test:visual` (the first time,
+`pnpm exec playwright install chromium`). On Linux the results are close to CI; on macOS every page
+differs slightly and the comparisons go to `__screenshots__/darwin/`, which git ignores. Either
+way, never commit baselines made on your own machine.
 
 ## Editing content
 
@@ -63,8 +102,8 @@ request is a static file and never runs Worker code. Repo-side config is `wrangl
 
 1. Work happens on a branch, one pull request per change.
 2. GitHub Actions (`.github/workflows/ci.yml`) runs `pnpm check`, `pnpm build` with the size
-   budgets, an internal link check on `dist/`, and Lighthouse CI (thresholds in
-   `lighthouserc.json`).
+   budgets, an internal link check on `dist/`, Lighthouse CI (thresholds in
+   `lighthouserc.json`) and the screenshot comparisons described under [Visual tests](#visual-tests).
 3. Cloudflare Workers Builds builds the same branch and uploads it as a preview version with its
    own URL on `*.workers.dev`. Previews are public.
 4. Giorgio reviews the preview and merges. Workers Builds deploys `main` to production in about a
@@ -88,9 +127,9 @@ These cannot be done from the repository.
 
   In the Worker's Settings, keep **Preview URLs** on so non-production branches get a link.
 - **Branch protection on `main`.** GitHub → Settings → Rules → Rulesets → New branch ruleset,
-  target `main`: require a pull request, require the **Check and build** and **Lighthouse** status
-  checks to pass, block force pushes, restrict deletions, and add **Repository admin** to the
-  bypass list. Dependabot auto-merge relies on this ruleset; see
+  target `main`: require a pull request, require the **Check and build**, **Lighthouse** and
+  **Visual regression** status checks to pass, block force pushes, restrict deletions, and add
+  **Repository admin** to the bypass list. Dependabot auto-merge relies on this ruleset; see
   [Dependency updates](#dependency-updates).
 - **Web Analytics.** Once the custom domain is attached, add it under Analytics & Logs → Web
   Analytics (automatic setup for a domain on Cloudflare). Cloudflare then injects its cookieless
@@ -126,9 +165,9 @@ once, by hand:
 2. **A ruleset on `main` that requires the CI checks.** GitHub → Settings → Rules → Rulesets → New
    ruleset → New branch ruleset. Name it, set Enforcement status to **Active**, add the target
    branch `main` (Add target → Include by pattern → `main`), tick **Require a pull request before
-   merging** and **Require status checks to pass**, then Add checks → **Check and build** and
-   **Lighthouse** (and the visual-regression check once it exists). Under Bypass list → Add bypass,
-   add **Repository admin**. Without required checks, auto-merge has nothing to wait for and would
+   merging** and **Require status checks to pass**, then Add checks → **Check and build**,
+   **Lighthouse** and **Visual regression**. Under Bypass list → Add bypass, add
+   **Repository admin**. Without required checks, auto-merge has nothing to wait for and would
    merge before CI finishes.
 
 To make an open Dependabot PR pick up the workflow, comment `@dependabot rebase` on it.

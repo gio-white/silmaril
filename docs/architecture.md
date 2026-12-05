@@ -132,6 +132,7 @@ docs/              this documentation
 scripts/           Node scripts for the build and for CI's live-site checks, never shipped
 worker/            the Worker for /api/* (CV requests); outside src/ so Astro ignores it
 .github/workflows/ ci.yml gates pull requests; uptime.yml and site-health.yml check production
+tests/visual/      Playwright screenshot tests and their CI-generated baselines, never shipped
 public/            static assets served as-is; _headers lives here
 src/
   pages/           routes only, thin; it/ holds the Italian twins

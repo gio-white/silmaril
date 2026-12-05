@@ -7,6 +7,52 @@ Newest first.
 
 ---
 
+## Node floor raised to 22.23.4 for Astro 7.4
+
+The Dependabot Astro update merged into `main` (7.4.14) declares `node >=22.23.4`, but `.nvmrc`
+pinned 22.22.2, so `pnpm install --frozen-lockfile` failed on every CI run, `main` included.
+`.nvmrc` is now 22.23.5 and `engines.node` matches Astro's floor. The `NODE_VERSION` build
+variable in the Cloudflare dashboard must follow (`22.23.5`), or Workers Builds fails the same way.
+
+---
+
+## Visual regression tests on every pull request
+
+Dependabot opens weekly update PRs, and CI already proves they build, lint, link and score well in
+Lighthouse. None of that notices a broken *layout*: an Astro or CSS-pipeline update can pass every
+check and still collapse a grid. Screenshot comparisons close that gap, so a green update PR can be
+merged without opening the preview every week.
+
+**What is covered.** Full-page screenshots of `/`, `/experience/`, `/skills/`, `/projects/`, one
+case study, the Italian home and the English 404, at 1440×900 and a 390×844 touch phone, in light
+and dark: 28 images. Each is compared with a committed baseline; a difference above 0.1% of the
+page (enough to absorb antialiasing, far below a one-pixel shift of any block) fails the new
+**Visual regression** job, which uploads the expected, actual and diff images as an artifact.
+
+**Deterministic by construction.** The tests emulate `prefers-reduced-motion: reduce`, which the
+site already honours, so there are no scroll-driven reveals and the WebGL hero never loads: the
+static poster is what gets compared. They wait for fonts and every image, and mask the footer's
+copyright year, which comes from the build date. The certification list also reads the build date
+(to hide expired ones); a certificate expiring will change those pages, which is a real change.
+
+**Baselines come from the runner, never a laptop**, because font rasterisation differs between
+machines. The job runs on a pinned `ubuntu-24.04` image rather than `ubuntu-latest` for the same
+reason. A new manual workflow, **Update visual baselines**, regenerates them on that image and
+uploads them as an artifact to commit; it was chosen over a workflow that commits by itself
+because it needs only `contents: read`, and could not push to Dependabot or fork branches anyway.
+The initial baselines in `tests/visual/__screenshots__/linux/` were produced by CI the same way.
+
+**New dev dependency: `@playwright/test` 1.64.1, pinned exactly.** It is the test runner and the
+screenshot comparison; doing this with the existing `playwright-core` would mean rewriting its
+diffing, retries and reporting. It is the same version as `playwright-core` (used by `cv:pdf`), so
+it adds the runner but no second browser engine. Dependabot now groups the two Playwright packages
+into their own PR: a Playwright update brings a new Chromium that can shift rendering, and on its
+own PR a failing visual check plainly means "regenerate the baselines". Nothing is shipped: the
+build and size budgets are unchanged.
+
+**One Astro 7 quirk.** `astro preview` moves itself to the background when it detects a coding
+agent, which Playwright reads as the server dying. The config sets the variable Astro uses for its
+own background child (`ASTRO_PREVIEW_BACKGROUND`) to keep it in the foreground.
 ## Request the CV by email instead of downloading it
 
 Giorgio decided the CV should not be a public file: a PDF is scraped, forwarded and out of date the
