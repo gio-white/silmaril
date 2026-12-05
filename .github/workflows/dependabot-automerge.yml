@@ -1,0 +1,80 @@
+# Lets small Dependabot updates merge themselves once CI is green.
+#
+# Patch and minor updates get GitHub's auto-merge switched on: the PR then
+# merges by itself when every required status check on `main` passes, and not
+# before. Major updates are never armed; they get a comment asking for a manual
+# review. A grouped PR counts as major if any dependency in it is a major bump.
+#
+# Depends on two repository settings (see README, "Dependency updates"):
+# "Allow auto-merge", and a ruleset on `main` that requires the CI checks.
+# Without required checks, auto-merge would merge before CI has finished.
+name: Dependabot auto-merge
+
+on: pull_request
+
+jobs:
+  automerge:
+    name: Auto-merge patch and minor updates
+    # Only Dependabot's own PRs, and only from a branch in this repository.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Least privilege: write access only to merge and comment, only here.
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Require "Allow auto-merge" in repository settings
+        run: |
+          allowed="$(gh api "repos/${GITHUB_REPOSITORY}" --jq .allow_auto_merge)"
+          if [ "$allowed" != "true" ]; then
+            echo "::error title=Auto-merge is off::Turn on Settings → General → Pull Requests → \"Allow auto-merge\", and require the CI checks in a ruleset on main (see README, \"Dependency updates\")."
+            exit 1
+          fi
+
+      # Third-party actions are pinned to a commit; the comment names the tag.
+      - name: Read the update metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      # `update-type` is already the highest bump in the PR. The JSON check is
+      # a second guard so a grouped PR with one major is never armed. Anything
+      # that is not clearly patch or minor (an empty type included) is manual.
+      - name: Decide
+        id: decide
+        env:
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          UPDATED_JSON: ${{ steps.meta.outputs.updated-dependencies-json }}
+        run: |
+          majors="$(jq -r '[.[] | select(.updateType == "version-update:semver-major") | .dependencyName] | join(", ")' <<<"${UPDATED_JSON:-[]}")"
+          if [ -n "$majors" ] || [ "$UPDATE_TYPE" = "version-update:semver-major" ]; then
+            decision=manual
+          elif [ "$UPDATE_TYPE" = "version-update:semver-patch" ] || [ "$UPDATE_TYPE" = "version-update:semver-minor" ]; then
+            decision=auto
+          else
+            decision=manual
+          fi
+          echo "Update type: ${UPDATE_TYPE:-unknown}; majors: ${majors:-none}; decision: $decision"
+          echo "decision=$decision" >>"$GITHUB_OUTPUT"
+
+      - name: Arm auto-merge (squash)
+        if: steps.decide.outputs.decision == 'auto'
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      # If an earlier push to this PR armed auto-merge, disarm it, then leave
+      # one comment (edited in place on later pushes rather than repeated).
+      - name: Leave majors for a manual review
+        if: steps.decide.outputs.decision == 'manual'
+        env:
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+        run: |
+          gh pr merge --disable-auto "$PR_URL" 2>/dev/null || true
+          body="Not auto-merged: this update includes a major version bump, or one whose size Dependabot could not tell (update type: \`${UPDATE_TYPE:-unknown}\`). It needs a manual review: read the changelogs, check the preview, then merge by hand."
+          gh pr comment "$PR_URL" --edit-last --create-if-none --body "$body"
