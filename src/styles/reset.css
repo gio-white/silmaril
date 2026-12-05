@@ -14,7 +14,7 @@
 
 html {
   /* Anchor links land below the sticky header rather than under it. */
-  scroll-padding-top: var(--space-2xl);
+  scroll-padding-top: var(--header-offset);
   -webkit-text-size-adjust: 100%;
 }
 
