@@ -7,6 +7,39 @@ Newest first.
 
 ---
 
+## Scheduled health checks on the live site
+
+Nothing noticed if a deploy broke production, if the site went down, or if an external link died:
+CI checks the build before merge, and nothing looked at the site after it. Two scheduled workflows
+now check production from outside and tell Giorgio through a GitHub issue, which GitHub emails to
+the repository owner.
+
+**What runs:** an hourly uptime check on `/` and `/it/` (retried once, so a single dropped request
+is not an outage), and a weekly full check, also runnable by hand: every page in the live sitemap
+in both languages, both localized 404s, the security headers including the generated CSP hashes,
+the immutable cache header on `/_astro/*`, external links with lychee, and Lighthouse on both home
+pages with the same thresholds as the PR check. The page list comes from the live sitemap so it
+can never drift from the site.
+
+**Why a script:** the checks live in `scripts/health-check.mjs` (Node built-ins, no new
+dependencies), so `pnpm check:live -- <url>` runs the same thing locally. `--local` skips what only
+Cloudflare applies, because `astro preview` serves neither `_headers` nor the Italian 404;
+`npx wrangler dev` serves both and passes the full check.
+
+**Why one issue:** a failure opens a single `site-health` issue, or comments on the open one, and a
+later passing run closes it. Repeated identical hourly failures are reported once instead of every
+hour, and the hourly check never closes an issue holding weekly findings, so a dead link is not
+"resolved" by the next ping. LinkedIn answers bots with 999 or 403 whatever a profile's state, so
+lychee skips it and the script counts those codes as reachable, failing only on 404, 410 or no
+answer.
+
+**Security:** the production URL is the `SITE_URL` repository variable, never in the repo; until it
+is set the workflows pass with a notice. Check jobs only read the repository; only the reporting job
+gets `issues: write`. Actions are the same commit-pinned versions `ci.yml` already uses, and
+`@lhci/cli` is the same pinned `0.15.1`. No new runtime or dev dependency.
+
+---
+
 ## Deploy as a Cloudflare Worker with static assets
 
 Cloudflare's dashboard now creates new projects as Workers ("Create application") and asks for a

@@ -40,6 +40,7 @@ pnpm typecheck        # astro check
 pnpm check            # biome + astro check — the gate below
 pnpm check:budgets    # gzip/size budgets; requires dist/
 pnpm check:launch     # fails while PLACEHOLDER or example.com remain (strict at go-live)
+pnpm check:live -- <url>  # routes, 404s, headers of a deployed site (--local for `pnpm preview`)
 pnpm cv:pdf           # print /cv and /it/cv to public/cv.pdf and cv-it.pdf (needs a build + Chrome)
 pnpm check:translations # list content not yet translated to Italian (warning only)
 pnpm rasterize        # SVG → AVIF/WebP posters and og.png

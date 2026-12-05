@@ -32,9 +32,13 @@ are a pull request; the rest are dashboard clicks.
 4. `pnpm check:launch` must now pass: no `PLACEHOLDER`, no `example.com`. Then make it strict in
    CI by removing `--warn` from the workflow step.
 5. `pnpm build && pnpm cv:pdf`, commit, merge.
+6. GitHub → Settings → Secrets and variables → Actions → Variables: change `SITE_URL` to
+   `https://<domain>`, so the uptime and weekly health checks watch the domain rather than the
+   `workers.dev` address. Then Actions → **Site health** → Run workflow to check it once.
 
 ## 3. Verify production
 
+- [ ] `pnpm check:live -- https://<domain>` passes (routes, 404s, headers, cache).
 - [ ] `/release-check` against the live URL: every route in both languages, 404s in both
       languages (`/nope` and `/it/nope`), CV PDFs download, no console errors.
 - [ ] Security headers: [securityheaders.com](https://securityheaders.com) scores A or better;
