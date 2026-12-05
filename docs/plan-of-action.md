@@ -24,8 +24,8 @@ This plan tracks every suggested change so it can be tackled **one phase at a ti
 
 - [ ] **[DECISION] Domain name** and extension (.com, .dev, .it…). Buy through Cloudflare Registrar.
 - [x] **[DECISION] Positioning line** — decided: "Data & AI Engineer".
-- [ ] **[DECISION] CV** — upload one version (any language) as the source for all content.
-- [ ] **[DECISION] Which projects are public**, and at what level of detail (full, anonymised, or title only).
+- [x] **[DECISION] CV** — upload one version (any language) as the source for all content. Decided: taken from the "CV Giorgio Bianchini" design artifact.
+- [x] **[DECISION] Which projects are public**, and at what level of detail (full, anonymised, or title only). Decided: CV work stays in the anonymised work history; `/projects` is for public side projects only, with three marked samples until they exist.
 - [x] **[DECISION] Preview links** — decided: public.
 - [x] **[DECISION] Merging** — decided: Giorgio always merges.
 - [x] **[DECISION] Headshot** — decided: no.
@@ -119,7 +119,7 @@ A static site has a small attack surface: no server, database or login. The real
 
 - [x] Public CV PDF has no phone number or home address; strip PDF metadata. (Generated from `/cv`: no phone or address; the only metadata is the page title and Chromium as producer.)
 - [ ] Consider an email alias for the site to contain spam.
-- [ ] Review every work case study against contracts or NDAs (e.g. CNH or client projects): anonymise names, use ranges instead of exact figures, no internal screenshots.
+- [x] Review every work case study against contracts or NDAs (e.g. CNH or client projects): anonymise names, use ranges instead of exact figures, no internal screenshots. (No client case studies are published; client work appears only in the anonymised work history.)
 - [x] Apply the **[DECISION]** on preview link protection. (Public.)
 
 ## Phase 4 — Identity and content
